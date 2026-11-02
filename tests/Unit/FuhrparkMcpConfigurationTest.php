@@ -14,6 +14,7 @@ use Hwkdo\IntranetAppFuhrpark\Mcp\Tools\BuchungUmbuchenTool;
 use Hwkdo\IntranetAppFuhrpark\Mcp\Tools\FahrtenbuchEintragenTool;
 use Hwkdo\IntranetAppFuhrpark\Mcp\Tools\FehlendeFahrtenbuecherAnzeigenTool;
 use Hwkdo\IntranetAppFuhrpark\Mcp\Tools\FuhrparkAppLinksTool;
+use Hwkdo\IntranetAppFuhrpark\Support\FuhrparkAiChatSystemPrompt;
 
 it('registriert die MCP tools in der erwarteten Reihenfolge', function (): void {
     $reflection = new ReflectionClass(FuhrparkServer::class);
@@ -53,5 +54,20 @@ it('hat klare server instructions fuer den buchungs flow', function (): void {
         ->toContain('fehlende_fahrtenbuecher_anzeigen')
         ->toContain('returned')
         ->toContain('sync_to_calendar')
-        ->toContain('needs_calendar_decision');
+        ->toContain('needs_calendar_decision')
+        ->toContain('genannte Fahrstrecke')
+        ->toContain('fahrzeug_reichweite_km');
+});
+
+it('erklaert die e-fahrstrecke als genannte kilometer statt reichweite', function (): void {
+    $prompt = FuhrparkAiChatSystemPrompt::additionalPrompt();
+    $erstellen = (new ReflectionClass(BuchungErstellenTool::class))->getDefaultProperties()['description'];
+    $optionen = (new ReflectionClass(BuchungOptionenAuflistenTool::class))->getDefaultProperties()['description'];
+
+    expect($prompt)
+        ->toContain('nicht die Reichweite des Autos')
+        ->toContain('ungefähr 100 km')
+        ->toContain('Nur fragen, wenn der Nutzer gar keine Kilometer genannt hat')
+        ->and($erstellen)->toContain('nicht erneut fragen')
+        ->and($optionen)->toContain('buchung_erstellen');
 });

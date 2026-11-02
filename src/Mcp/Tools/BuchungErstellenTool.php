@@ -25,7 +25,7 @@ class BuchungErstellenTool extends Tool
 {
     protected string $name = 'buchung_erstellen';
 
-    protected string $description = 'Bucht ein Fahrzeug für einen Zeitraum. Vorher buchung_optionen_auflisten nutzen, um verfügbare Standorte und Kategorien zu ermitteln. Bei Buchung für andere Personen zuerst benutzer_suchen für driver_id. Bei E-Fahrzeugen ist electric_route_km Pflicht. sync_to_calendar nur übergeben, wenn der Nutzer den Outlook-Kalendereintrag ausdrücklich bejaht oder abgelehnt hat. Fehlt der Parameter, wird nicht gebucht; dann den Nutzer fragen und den Aufruf mit true oder false wiederholen.';
+    protected string $description = 'Bucht ein Fahrzeug für einen Zeitraum. Vorher buchung_optionen_auflisten nutzen, um verfügbare Standorte und Kategorien zu ermitteln. Bei Buchung für andere Personen zuerst benutzer_suchen für driver_id. Bei E-Fahrzeugen electric_route_km = die genannte Fahrstrecke in km (z. B. «ca. 100 km» → 100), nicht die Reichweite des Fahrzeugs. Steht die Strecke schon im Chat, sofort übernehmen und nicht erneut fragen. sync_to_calendar nur übergeben, wenn der Nutzer den Outlook-Kalendereintrag ausdrücklich bejaht oder abgelehnt hat. Fehlt der Parameter, wird nicht gebucht; dann den Nutzer fragen und den Aufruf mit true oder false wiederholen.';
 
     public function handle(Request $request): Response|ResponseFactory
     {
@@ -81,7 +81,7 @@ class BuchungErstellenTool extends Tool
         $electricRouteKm = isset($validated['electric_route_km']) ? (int) $validated['electric_route_km'] : null;
 
         if ($category->is_electric && $electricRouteKm === null) {
-            return Response::error('Bei E-Fahrzeugen ist electric_route_km (geplante Strecke in km) erforderlich.');
+            return Response::error('Bei E-Fahrzeugen fehlt electric_route_km. Das ist die vom Nutzer genannte Fahrstrecke in km, nicht die Reichweite des Autos. Hat er Kilometer schon genannt (z. B. «ungefähr 100 km»), denselben Aufruf mit diesem Wert wiederholen und nicht nach der Reichweite fragen.');
         }
 
         $availabilityService = app(VehicleAvailabilityService::class);
@@ -183,7 +183,7 @@ class BuchungErstellenTool extends Tool
                 ->description('Optional: true wenn Arbeits-/Pendelfahrt.')
                 ->nullable(),
             'electric_route_km' => $schema->integer()
-                ->description('Pflicht bei E-Fahrzeugen: geplante Strecke in km.')
+                ->description('Fahrstrecke der Buchung in km, die der Nutzer genannt hat (z. B. «ungefähr 100 km» → 100). Pflicht bei E-Fahrzeugen. Das ist nicht die Reichweite des Autos. Nicht erneut fragen, wenn die Kilometer schon im Chat stehen.')
                 ->nullable(),
             'sync_to_calendar' => $schema->boolean()
                 ->description('Nur setzen, wenn der Nutzer den Outlook-Kalendereintrag ausdrücklich genannt hat: true = anlegen, false = ausdrücklich nicht anlegen. Weglassen, wenn es nicht erwähnt wurde — dann wird nicht gebucht und der Nutzer muss gefragt werden.')

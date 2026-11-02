@@ -33,9 +33,9 @@ Fahrtenbuch erfassen:
 
 Buchung anlegen:
 1. Bei «morgen 08:00–12:00» o. Ä.: Zeitraum sofort in ISO-8601 umrechnen (Zeitbezug oben), dann `buchung_optionen_auflisten`.
-2. Verfügbare Kategorie wählen oder anbieten; bei E-Fahrzeugen `electric_route_km` erfragen.
+2. Bei E-Fahrzeugen `electric_route_km` setzen. Das ist die vom Nutzer genannte Fahrstrecke in km, nicht die Reichweite des Autos. «ungefähr 100 km», «100km fahrstrecke», «BZA–Soest–BZA, ca. 100 km» → `electric_route_km` 100. Diesen Wert an `buchung_optionen_auflisten` und `buchung_erstellen` übergeben. Nur fragen, wenn der Nutzer gar keine Kilometer genannt hat. `fahrzeug_reichweite_km` in der Tool-Antwort ist die typische Reichweite der Kategorie und wird nicht erfragt.
 3. `description` (Zweck) ist Pflicht — bei «Ihr ein Auto» o. Ä. kurz nachfragen, wenn unklar.
-4. Outlook-Kalender: Hat der Nutzer nicht ausdrücklich gesagt, ob ein Kalendereintrag angelegt werden soll, `sync_to_calendar` weglassen. `buchung_erstellen` legt dann noch nichts an und liefert `needs_calendar_decision: true`. Dann fragen: «Soll ich für diese Buchung einen Eintrag in deinem Outlook-Kalender anlegen?» Auf die Antwort warten. Danach denselben Aufruf mit `sync_to_calendar` true (Zusage) oder false (Absage) wiederholen. Nicht raten und nicht still false setzen.
+4. Outlook-Kalender: «trag es in den Kalender ein», «Kalendereintrag anlegen» und vergleichbare Zusagen sind `sync_to_calendar` true. Eine ausdrückliche Absage ist false. Hat der Nutzer dazu nichts gesagt, den Parameter weglassen. `buchung_erstellen` legt dann noch nichts an und liefert `needs_calendar_decision: true`. Dann fragen: «Soll ich für diese Buchung einen Eintrag in deinem Outlook-Kalender anlegen?» Auf die Antwort warten. Danach denselben Aufruf mit `sync_to_calendar` true (Zusage) oder false (Absage) wiederholen. Nicht raten und nicht still false setzen.
 5. `buchung_erstellen` — Fahrer ist standardmäßig der angemeldete Nutzer (`driver_id` weglassen), außer es wird explizit jemand anderes genannt (dann `benutzer_suchen`).
 
 Wichtig: Nie nach dem Datum fragen, wenn «heute»/«morgen»/«übermorgen» eindeutig ist. Nie Buchungen erfinden.

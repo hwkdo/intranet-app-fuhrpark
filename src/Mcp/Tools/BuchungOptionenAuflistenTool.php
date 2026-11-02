@@ -71,13 +71,17 @@ class BuchungOptionenAuflistenTool extends Tool
                     'label' => $option->label(),
                     'is_electric' => (bool) $option->category->is_electric,
                     'requires_license' => (bool) $option->category->requires_license,
-                    'electric_range_km_hint' => $option->category->is_electric
+                    'fahrzeug_reichweite_km' => $option->category->is_electric
                         ? $option->category->averageElectricRangeKm()
                         : null,
                 ])
                 ->values()
                 ->all();
         }
+
+        $hasElectricCategory = collect($kategorien)->contains(
+            fn (array $category): bool => $category['is_electric'] === true,
+        );
 
         return Response::structured([
             'starts_at' => $startsAt->toIso8601String(),
@@ -86,6 +90,9 @@ class BuchungOptionenAuflistenTool extends Tool
             'standorte' => $standorte,
             'kategorien' => $kategorien,
             'available_count' => collect($kategorien)->where('is_available', true)->count(),
+            'hinweis_e_strecke' => $hasElectricCategory && $electricRouteKm === null
+                ? 'electric_route_km fehlt. Wenn der Nutzer die Fahrstrecke schon in km genannt hat, diesen Aufruf und buchung_erstellen mit diesem Wert wiederholen. Nicht nach der elektrischen Reichweite fragen. fahrzeug_reichweite_km ist die typische Reichweite der Kategorie.'
+                : null,
         ]);
     }
 
@@ -102,7 +109,7 @@ class BuchungOptionenAuflistenTool extends Tool
                 ->description('Optional: Fahrzeugstandort. Ohne Angabe wird der Nutzer-Standardstandort verwendet.')
                 ->nullable(),
             'electric_route_km' => $schema->integer()
-                ->description('Optional: Geplante E-Strecke in km — beeinflusst Verfügbarkeit bei Elektrofahrzeugen.')
+                ->description('Vom Nutzer genannte Fahrstrecke in km (z. B. «ungefähr 100 km» → 100). Beeinflusst die Verfügbarkeit von E-Fahrzeugen. Das ist nicht die Reichweite des Autos. Weglassen nur, wenn der Nutzer keine Kilometer genannt hat.')
                 ->nullable(),
         ];
     }
@@ -116,6 +123,7 @@ class BuchungOptionenAuflistenTool extends Tool
             'standorte' => $schema->array()->required(),
             'kategorien' => $schema->array()->required(),
             'available_count' => $schema->integer()->required(),
+            'hinweis_e_strecke' => $schema->string()->nullable(),
         ];
     }
 }
