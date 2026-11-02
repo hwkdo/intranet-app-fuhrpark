@@ -25,7 +25,7 @@ class BuchungUmbuchenPruefenTool extends Tool
 {
     protected string $name = 'buchung_umbuchen_pruefen';
 
-    protected string $description = 'Prüft Verfügbarkeit für eine Umbuchung (wie «Verfügbarkeit prüfen» im Kalender-UI). Vor buchung_umbuchen verwenden. Liefert freie Fahrzeuge/Kategorien für den neuen Zeitraum.';
+    protected string $description = 'Prüft Verfügbarkeit für eine Umbuchung (wie «Verfügbarkeit prüfen» im Kalender-UI). Vor buchung_umbuchen verwenden. other_categories und same_category_vehicles enthalten nur Kategorien, die der Fahrer buchen darf. nicht_buchbar_wegen_fuehrerschein niemals vorschlagen. Ohne gültigen Führerschein sind das nur Kategorien ohne Führerscheinpflicht.';
 
     public function handle(Request $request): Response|ResponseFactory
     {

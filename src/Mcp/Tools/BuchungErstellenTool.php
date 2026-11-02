@@ -6,11 +6,13 @@ namespace Hwkdo\IntranetAppFuhrpark\Mcp\Tools;
 
 use Carbon\Carbon;
 use Hwkdo\IntranetAppFuhrpark\Data\BookingStoreData;
+use Hwkdo\IntranetAppFuhrpark\Mcp\Support\McpBookingCategoryOptions;
 use Hwkdo\IntranetAppFuhrpark\Mcp\Support\McpBookingPresenter;
 use Hwkdo\IntranetAppFuhrpark\Models\VehicleCategory;
 use Hwkdo\IntranetAppFuhrpark\Services\BookingService;
-use Hwkdo\IntranetAppFuhrpark\Services\VehicleAvailabilityService;
+use Hwkdo\IntranetAppFuhrpark\Services\DriverLicenseService;
 use Hwkdo\IntranetAppFuhrpark\Support\FuhrparkModels;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -25,7 +27,7 @@ class BuchungErstellenTool extends Tool
 {
     protected string $name = 'buchung_erstellen';
 
-    protected string $description = 'Bucht ein Fahrzeug für einen Zeitraum. Vorher buchung_optionen_auflisten nutzen, um verfügbare Standorte und Kategorien zu ermitteln. Bei Buchung für andere Personen zuerst benutzer_suchen für driver_id. Bei E-Fahrzeugen electric_route_km = die genannte Fahrstrecke in km (z. B. «ca. 100 km» → 100), nicht die Reichweite des Fahrzeugs. Steht die Strecke schon im Chat, sofort übernehmen und nicht erneut fragen. sync_to_calendar nur übergeben, wenn der Nutzer den Outlook-Kalendereintrag ausdrücklich bejaht oder abgelehnt hat. Fehlt der Parameter, wird nicht gebucht; dann den Nutzer fragen und den Aufruf mit true oder false wiederholen.';
+    protected string $description = 'Bucht ein Fahrzeug für einen Zeitraum. Vorher buchung_optionen_auflisten nutzen. Nur Kategorien buchen und vorschlagen, die der Fahrer buchen darf (buchbare_kategorien / buchbare_verfuegbare_kategorien). Ohne gültigen Führerschein keine führerscheinpflichtige Kategorie vorschlagen, auch wenn sie frei ist. Bei E-Fahrzeugen electric_route_km = die genannte Fahrstrecke in km (z. B. «ca. 100 km» → 100), nicht die Reichweite des Fahrzeugs. Steht die Strecke schon im Chat, sofort übernehmen und nicht erneut fragen. «Kalender» meint immer den Outlook-Kalender. Hat der Nutzer die Fahrt in den Kalender eintragen lassen — auch früher im Chat und auch nach einem Fahrzeugwechsel — sync_to_calendar true setzen und nicht nachfragen. Nur weglassen, wenn der Kalender in der ganzen Konversation nicht vorkommt.';
 
     public function handle(Request $request): Response|ResponseFactory
     {
@@ -84,27 +86,44 @@ class BuchungErstellenTool extends Tool
             return Response::error('Bei E-Fahrzeugen fehlt electric_route_km. Das ist die vom Nutzer genannte Fahrstrecke in km, nicht die Reichweite des Autos. Hat er Kilometer schon genannt (z. B. «ungefähr 100 km»), denselben Aufruf mit diesem Wert wiederholen und nicht nach der Reichweite fragen.');
         }
 
-        $availabilityService = app(VehicleAvailabilityService::class);
-        $categoryAvailable = $availabilityService
-            ->categoryBookingOptions($startsAt, $endsAt, $standortId, electricRouteKm: $electricRouteKm)
-            ->contains(fn ($option): bool => $option->category->id === $category->id && $option->isAvailable);
+        $driverId = isset($validated['driver_id'])
+            ? (int) $validated['driver_id']
+            : (int) $user->getAuthIdentifier();
+
+        $driver = $driverId === (int) $user->getAuthIdentifier()
+            ? $user
+            : FuhrparkModels::userQuery()->find($driverId);
+
+        if (! $driver instanceof Authenticatable) {
+            return Response::error('Fahrer nicht gefunden. Nutze benutzer_suchen für eine gültige driver_id.');
+        }
+
+        $categoryOptions = app(McpBookingCategoryOptions::class);
+        $presented = $categoryOptions->present($driver, $startsAt, $endsAt, $standortId, $electricRouteKm);
+        $offerable = $categoryOptions->offerable($presented['buchbare_kategorien']);
+
+        if (! app(DriverLicenseService::class)->canBook($driver, $category->id)) {
+            return $this->licenseBlockedResponse($presented, $offerable);
+        }
+
+        $categoryAvailable = collect($presented['kategorien'])->contains(
+            fn (array $option): bool => (int) $option['vehicle_category_id'] === $category->id && $option['is_available'] === true,
+        );
 
         if (! $categoryAvailable) {
-            $alternatives = $availabilityService
-                ->categoryBookingOptions($startsAt, $endsAt, $standortId, electricRouteKm: $electricRouteKm)
-                ->filter(fn ($option): bool => $option->isAvailable)
-                ->map(fn ($option): array => [
-                    'vehicle_category_id' => $option->category->id,
-                    'name' => $option->category->name,
-                    'is_electric' => (bool) $option->category->is_electric,
-                ])
-                ->values()
-                ->all();
+            $alternatives = array_values(array_filter(
+                $offerable,
+                fn (array $option): bool => (int) $option['vehicle_category_id'] !== $category->id,
+            ));
 
             return Response::structured([
                 'success' => false,
-                'message' => 'Die gewählte Kategorie ist im Zeitraum ausgebucht.',
+                'message' => 'Die gewählte Kategorie ist im Zeitraum ausgebucht. available_categories enthält nur Kategorien, die der Fahrer buchen darf. Führerscheinpflichtige Kategorien ohne gültigen Führerschein fehlen dort und dürfen nicht vorgeschlagen werden.',
                 'available_categories' => $alternatives,
+                'buchbare_verfuegbare_kategorien' => $alternatives,
+                'nicht_buchbar_wegen_fuehrerschein' => $presented['nicht_buchbar_wegen_fuehrerschein'],
+                'fuehrerschein_gueltig' => $presented['fuehrerschein_gueltig'],
+                'hinweis_fuehrerschein' => $presented['hinweis_fuehrerschein'],
                 'next_step' => 'buchung_optionen_auflisten',
             ]);
         }
@@ -115,15 +134,11 @@ class BuchungErstellenTool extends Tool
             return Response::structured([
                 'success' => false,
                 'needs_calendar_decision' => true,
-                'message' => 'Die Buchung wurde noch nicht erstellt. Der Nutzer hat nicht gesagt, ob ein Outlook-Kalendereintrag angelegt werden soll. Frage ihn jetzt und warte auf die Antwort. buchung_erstellen nicht erneut aufrufen, bevor er geantwortet hat. Danach denselben Aufruf mit sync_to_calendar true (Zusage) oder false (Absage) wiederholen. Nicht raten.',
+                'message' => 'Die Buchung wurde noch nicht erstellt, weil sync_to_calendar fehlt. Kalender meint immer den Outlook-Kalender — nie nachfragen, ob Outlook gemeint ist. Steht im Chat bereits, dass die Fahrt in den Kalender soll (auch ohne das Wort Outlook, auch wenn danach das Fahrzeug gewechselt wurde), diesen Aufruf sofort mit sync_to_calendar true wiederholen und den Nutzer nicht fragen. Eine ausdrückliche Absage ist false. Nur wenn der Kalender in der gesamten Konversation gar nicht vorkommt, die question einmal stellen und auf die Antwort warten. Nicht raten.',
                 'question' => 'Soll ich für diese Buchung einen Eintrag in deinem Outlook-Kalender anlegen?',
-                'next_step' => 'nutzer_nach_kalendereintrag_fragen',
+                'next_step' => 'wenn_kalender_schon_zugesagt_sofort_sync_to_calendar_true_sonst_einmal_fragen',
             ]);
         }
-
-        $driverId = isset($validated['driver_id'])
-            ? (int) $validated['driver_id']
-            : (int) $user->getAuthIdentifier();
 
         try {
             $booking = app(BookingService::class)->create(
@@ -141,10 +156,17 @@ class BuchungErstellenTool extends Tool
                 $user,
             );
         } catch (ValidationException $exception) {
+            $errors = $exception->errors();
+            $messages = collect($errors)->flatten()->implode(' ');
+
+            if (str_contains($messages, 'Führerschein')) {
+                return $this->licenseBlockedResponse($presented, $offerable, $errors);
+            }
+
             return Response::structured([
                 'success' => false,
                 'message' => 'Buchung konnte nicht erstellt werden.',
-                'errors' => $exception->errors(),
+                'errors' => $errors,
             ]);
         }
 
@@ -186,7 +208,7 @@ class BuchungErstellenTool extends Tool
                 ->description('Fahrstrecke der Buchung in km, die der Nutzer genannt hat (z. B. «ungefähr 100 km» → 100). Pflicht bei E-Fahrzeugen. Das ist nicht die Reichweite des Autos. Nicht erneut fragen, wenn die Kilometer schon im Chat stehen.')
                 ->nullable(),
             'sync_to_calendar' => $schema->boolean()
-                ->description('Nur setzen, wenn der Nutzer den Outlook-Kalendereintrag ausdrücklich genannt hat: true = anlegen, false = ausdrücklich nicht anlegen. Weglassen, wenn es nicht erwähnt wurde — dann wird nicht gebucht und der Nutzer muss gefragt werden.')
+                ->description('true, wenn der Nutzer die Fahrt in den Kalender eintragen will. «Kalender» meint immer Outlook — nicht nachfragen und nicht erneut fragen, wenn die Zusage schon im Chat steht, auch nach Fahrzeugwechsel. false nur bei ausdrücklicher Absage. Weglassen nur, wenn der Kalender in der ganzen Konversation nicht vorkommt.')
                 ->nullable(),
         ];
     }
@@ -202,7 +224,39 @@ class BuchungErstellenTool extends Tool
             'next_step' => $schema->string()->nullable(),
             'needs_calendar_decision' => $schema->boolean()->nullable(),
             'question' => $schema->string()->nullable(),
+            'reason' => $schema->string()->nullable(),
+            'buchbare_verfuegbare_kategorien' => $schema->array()->nullable(),
+            'nicht_buchbar_wegen_fuehrerschein' => $schema->array()->nullable(),
+            'fuehrerschein_gueltig' => $schema->boolean()->nullable(),
+            'hinweis_fuehrerschein' => $schema->string()->nullable(),
         ];
+    }
+
+    /**
+     * @param  array{
+     *     fuehrerschein_gueltig: bool,
+     *     kategorien: list<array<string, mixed>>,
+     *     buchbare_kategorien: list<array<string, mixed>>,
+     *     nicht_buchbar_wegen_fuehrerschein: list<array<string, mixed>>,
+     *     hinweis_fuehrerschein: string
+     * }  $presented
+     * @param  list<array<string, mixed>>  $offerable
+     * @param  array<string, list<string>>  $errors
+     */
+    private function licenseBlockedResponse(array $presented, array $offerable, array $errors = []): ResponseFactory
+    {
+        return Response::structured([
+            'success' => false,
+            'reason' => 'fehlender_fuehrerschein',
+            'message' => 'Der Fahrer hat keinen gültigen Führerschein für diese Kategorie. Nur Kategorien aus buchbare_verfuegbare_kategorien vorschlagen. Das sind Kategorien ohne Führerscheinpflicht. Keine andere führerscheinpflichtige Kategorie nennen, auch wenn sie frei oder elektrisch ist. Frühere Kategorie-Listen ignorieren.',
+            'errors' => $errors === [] ? null : $errors,
+            'available_categories' => $offerable,
+            'buchbare_verfuegbare_kategorien' => $offerable,
+            'nicht_buchbar_wegen_fuehrerschein' => $presented['nicht_buchbar_wegen_fuehrerschein'],
+            'fuehrerschein_gueltig' => $presented['fuehrerschein_gueltig'],
+            'hinweis_fuehrerschein' => $presented['hinweis_fuehrerschein'],
+            'next_step' => 'nur_buchbare_verfuegbare_kategorien_anbieten',
+        ]);
     }
 
     private function explicitSyncToCalendar(Request $request): ?bool

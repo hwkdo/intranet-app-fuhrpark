@@ -7,10 +7,11 @@ namespace Hwkdo\IntranetAppFuhrpark\Mcp\Support;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Hwkdo\IntranetAppFuhrpark\Data\AvailabilityResult;
-use Hwkdo\IntranetAppFuhrpark\Data\CategoryAvailabilityData;
 use Hwkdo\IntranetAppFuhrpark\Models\Booking;
 use Hwkdo\IntranetAppFuhrpark\Models\Vehicle;
+use Hwkdo\IntranetAppFuhrpark\Models\VehicleCategory;
 use Hwkdo\IntranetAppFuhrpark\Services\BookingAvailabilityService;
+use Hwkdo\IntranetAppFuhrpark\Services\DriverLicenseService;
 use Illuminate\Validation\ValidationException;
 
 class McpRescheduleSupport
@@ -44,36 +45,84 @@ class McpRescheduleSupport
      */
     public static function formatAvailability(AvailabilityResult $result, Booking $booking, bool $canSelectVehicle): array
     {
-        $sameCategory = $result->sameCategory
-            ->map(fn (Vehicle $vehicle): array => self::formatVehicle($vehicle, $booking))
-            ->values()
-            ->all();
+        $booking->loadMissing(['driver', 'vehicle.category']);
 
-        $otherCategories = collect($result->otherCategories)
-            ->map(fn (CategoryAvailabilityData $group): array => [
+        $licenseService = app(DriverLicenseService::class);
+        $driver = $booking->driver;
+        $licenseValid = $driver !== null && $licenseService->isValid($driver);
+
+        $canBook = function (VehicleCategory $category) use ($driver, $licenseService): bool {
+            if ($driver === null) {
+                return true;
+            }
+
+            return $licenseService->canBook($driver, $category->id);
+        };
+
+        $currentCategory = $booking->vehicle->category;
+        $sameCategoryAllowed = $currentCategory !== null && $canBook($currentCategory);
+
+        $sameCategory = $sameCategoryAllowed
+            ? $result->sameCategory
+                ->map(fn (Vehicle $vehicle): array => self::formatVehicle($vehicle, $booking))
+                ->values()
+                ->all()
+            : [];
+
+        $blocked = [];
+
+        if (! $sameCategoryAllowed && $currentCategory !== null && $result->hasSameCategoryAlternatives()) {
+            $blocked[] = [
+                'vehicle_category_id' => $currentCategory->id,
+                'name' => $currentCategory->name,
+                'requires_license' => (bool) $currentCategory->requires_license,
+            ];
+        }
+
+        $otherCategories = [];
+
+        foreach ($result->otherCategories as $group) {
+            if (! $canBook($group->category)) {
+                $blocked[] = [
+                    'vehicle_category_id' => $group->category->id,
+                    'name' => $group->category->name,
+                    'requires_license' => (bool) $group->category->requires_license,
+                ];
+
+                continue;
+            }
+
+            $otherCategories[] = [
                 'vehicle_category_id' => $group->category->id,
                 'name' => $group->category->name,
+                'requires_license' => (bool) $group->category->requires_license,
+                'driver_can_book' => true,
                 'available_vehicles_count' => $group->vehicles->count(),
                 'vehicles' => $canSelectVehicle
                     ? $group->vehicles->map(fn (Vehicle $vehicle): array => self::formatVehicle($vehicle))->values()->all()
                     : [],
-            ])
-            ->values()
-            ->all();
+            ];
+        }
 
-        $defaultCategoryId = $result->hasSameCategoryAlternatives()
-            ? $booking->vehicle->vehicle_category_id
-            : null;
+        $sameAvailable = $sameCategoryAllowed && $result->hasSameCategoryAlternatives();
+        $otherAvailable = $otherCategories !== [];
+
+        $hinweis = $licenseValid || $driver === null
+            ? 'Nur Kategorien aus same_category_vehicles oder other_categories anbieten. nicht_buchbar_wegen_fuehrerschein niemals vorschlagen.'
+            : 'Der Fahrer hat keinen gültigen Führerschein. Nur Kategorien ohne Führerscheinpflicht aus same_category_vehicles oder other_categories anbieten. nicht_buchbar_wegen_fuehrerschein niemals vorschlagen, auch wenn sie frei sind.';
 
         return [
-            'none_available' => $result->noneAvailable,
+            'none_available' => ! $sameAvailable && ! $otherAvailable,
             'can_select_vehicle' => $canSelectVehicle,
-            'same_category_available' => $result->hasSameCategoryAlternatives(),
-            'other_categories_available' => $result->hasOtherCategoryAlternatives(),
+            'same_category_available' => $sameAvailable,
+            'other_categories_available' => $otherAvailable,
             'current_vehicle_category_id' => $booking->vehicle->vehicle_category_id,
-            'default_vehicle_category_id' => $defaultCategoryId,
+            'default_vehicle_category_id' => $sameAvailable ? $booking->vehicle->vehicle_category_id : null,
             'same_category_vehicles' => $sameCategory,
             'other_categories' => $otherCategories,
+            'fuehrerschein_gueltig' => $driver === null || $licenseValid,
+            'nicht_buchbar_wegen_fuehrerschein' => $blocked,
+            'hinweis_fuehrerschein' => $hinweis,
         ];
     }
 

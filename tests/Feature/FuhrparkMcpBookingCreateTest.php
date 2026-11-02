@@ -82,7 +82,8 @@ test('buchung erstellen fragt nach kalendereintrag wenn er nicht angegeben ist',
     $response->assertOk();
     $response->assertSee('needs_calendar_decision');
     $response->assertSee('Outlook-Kalender');
-    $response->assertSee('nutzer_nach_kalendereintrag_fragen');
+    $response->assertSee('sofort mit sync_to_calendar true');
+    $response->assertSee('nicht fragen');
 
     expect(Booking::query()->count())->toBe(0);
 });

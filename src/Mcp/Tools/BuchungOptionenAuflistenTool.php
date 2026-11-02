@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Hwkdo\IntranetAppFuhrpark\Mcp\Tools;
 
 use Carbon\Carbon;
-use Hwkdo\IntranetAppFuhrpark\Services\VehicleAvailabilityService;
+use Hwkdo\IntranetAppFuhrpark\Mcp\Support\McpBookingCategoryOptions;
 use Hwkdo\IntranetAppFuhrpark\Support\FuhrparkModels;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Mcp\Request;
@@ -22,7 +23,7 @@ class BuchungOptionenAuflistenTool extends Tool
 {
     protected string $name = 'buchung_optionen_auflisten';
 
-    protected string $description = 'Listet Fahrzeugstandorte und verfügbare Fahrzeugkategorien für einen Buchungszeitraum auf. Vor buchung_erstellen verwenden, um standort_id und vehicle_category_id zu ermitteln.';
+    protected string $description = 'Listet Fahrzeugstandorte und Kategorien für einen Buchungszeitraum auf. Vor buchung_erstellen verwenden. Dem Nutzer nur buchbare_kategorien mit is_available true anbieten. nicht_buchbar_wegen_fuehrerschein niemals vorschlagen — auch wenn is_available true ist. Ohne gültigen Führerschein sind das nur Kategorien ohne Führerscheinpflicht.';
 
     public function handle(Request $request): Response|ResponseFactory
     {
@@ -37,6 +38,7 @@ class BuchungOptionenAuflistenTool extends Tool
             'starts_at' => ['required', 'date'],
             'ends_at' => ['required', 'date', 'after:starts_at'],
             'standort_id' => ['nullable', 'integer'],
+            'driver_id' => ['nullable', 'integer'],
             'electric_route_km' => ['nullable', 'integer', 'min:1'],
         ], [
             'starts_at.required' => 'starts_at ist erforderlich (ISO 8601, z. B. 2026-07-15T08:00:00).',
@@ -60,26 +62,20 @@ class BuchungOptionenAuflistenTool extends Tool
             ? (int) $validated['standort_id']
             : FuhrparkModels::vehicleStandortIdFor($user->standort_id ?? null);
 
-        $kategorien = [];
-        if ($standortId !== null) {
-            $kategorien = app(VehicleAvailabilityService::class)
-                ->categoryBookingOptions($startsAt, $endsAt, $standortId, electricRouteKm: $electricRouteKm)
-                ->map(fn ($option): array => [
-                    'vehicle_category_id' => $option->category->id,
-                    'name' => $option->category->name,
-                    'is_available' => $option->isAvailable,
-                    'label' => $option->label(),
-                    'is_electric' => (bool) $option->category->is_electric,
-                    'requires_license' => (bool) $option->category->requires_license,
-                    'fahrzeug_reichweite_km' => $option->category->is_electric
-                        ? $option->category->averageElectricRangeKm()
-                        : null,
-                ])
-                ->values()
-                ->all();
+        $driver = $this->resolveDriver($user, isset($validated['driver_id']) ? (int) $validated['driver_id'] : null);
+        if ($driver instanceof Response) {
+            return $driver;
         }
 
-        $hasElectricCategory = collect($kategorien)->contains(
+        $presented = app(McpBookingCategoryOptions::class)->present(
+            $driver,
+            $startsAt,
+            $endsAt,
+            $standortId,
+            $electricRouteKm,
+        );
+
+        $hasElectricCategory = collect($presented['kategorien'])->contains(
             fn (array $category): bool => $category['is_electric'] === true,
         );
 
@@ -87,13 +83,33 @@ class BuchungOptionenAuflistenTool extends Tool
             'starts_at' => $startsAt->toIso8601String(),
             'ends_at' => $endsAt->toIso8601String(),
             'standort_id' => $standortId,
+            'driver_id' => (int) $driver->getAuthIdentifier(),
             'standorte' => $standorte,
-            'kategorien' => $kategorien,
-            'available_count' => collect($kategorien)->where('is_available', true)->count(),
+            'kategorien' => $presented['kategorien'],
+            'buchbare_kategorien' => $presented['buchbare_kategorien'],
+            'nicht_buchbar_wegen_fuehrerschein' => $presented['nicht_buchbar_wegen_fuehrerschein'],
+            'fuehrerschein_gueltig' => $presented['fuehrerschein_gueltig'],
+            'hinweis_fuehrerschein' => $presented['hinweis_fuehrerschein'],
+            'available_count' => collect($presented['buchbare_kategorien'])->where('is_available', true)->count(),
             'hinweis_e_strecke' => $hasElectricCategory && $electricRouteKm === null
                 ? 'electric_route_km fehlt. Wenn der Nutzer die Fahrstrecke schon in km genannt hat, diesen Aufruf und buchung_erstellen mit diesem Wert wiederholen. Nicht nach der elektrischen Reichweite fragen. fahrzeug_reichweite_km ist die typische Reichweite der Kategorie.'
                 : null,
         ]);
+    }
+
+    private function resolveDriver(Authenticatable $user, ?int $driverId): Authenticatable|Response
+    {
+        if ($driverId === null || $driverId === (int) $user->getAuthIdentifier()) {
+            return $user;
+        }
+
+        $driver = FuhrparkModels::userQuery()->find($driverId);
+
+        if (! $driver instanceof Authenticatable) {
+            return Response::error('Fahrer nicht gefunden. Nutze benutzer_suchen für eine gültige driver_id.');
+        }
+
+        return $driver;
     }
 
     public function schema(JsonSchema $schema): array
@@ -108,6 +124,9 @@ class BuchungOptionenAuflistenTool extends Tool
             'standort_id' => $schema->integer()
                 ->description('Optional: Fahrzeugstandort. Ohne Angabe wird der Nutzer-Standardstandort verwendet.')
                 ->nullable(),
+            'driver_id' => $schema->integer()
+                ->description('Optional: Fahrer, dessen Führerschein gilt. Standard: angemeldeter Nutzer. Für andere Personen benutzer_suchen.')
+                ->nullable(),
             'electric_route_km' => $schema->integer()
                 ->description('Vom Nutzer genannte Fahrstrecke in km (z. B. «ungefähr 100 km» → 100). Beeinflusst die Verfügbarkeit von E-Fahrzeugen. Das ist nicht die Reichweite des Autos. Weglassen nur, wenn der Nutzer keine Kilometer genannt hat.')
                 ->nullable(),
@@ -120,8 +139,13 @@ class BuchungOptionenAuflistenTool extends Tool
             'starts_at' => $schema->string()->required(),
             'ends_at' => $schema->string()->required(),
             'standort_id' => $schema->integer()->nullable(),
+            'driver_id' => $schema->integer()->nullable(),
             'standorte' => $schema->array()->required(),
             'kategorien' => $schema->array()->required(),
+            'buchbare_kategorien' => $schema->array()->required(),
+            'nicht_buchbar_wegen_fuehrerschein' => $schema->array()->required(),
+            'fuehrerschein_gueltig' => $schema->boolean()->required(),
+            'hinweis_fuehrerschein' => $schema->string()->required(),
             'available_count' => $schema->integer()->required(),
             'hinweis_e_strecke' => $schema->string()->nullable(),
         ];

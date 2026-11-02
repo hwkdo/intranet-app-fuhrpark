@@ -55,6 +55,8 @@ it('hat klare server instructions fuer den buchungs flow', function (): void {
         ->toContain('returned')
         ->toContain('sync_to_calendar')
         ->toContain('needs_calendar_decision')
+        ->toContain('meint immer den Outlook-Kalender')
+        ->toContain('ohne gültigen Führerschein')
         ->toContain('genannte Fahrstrecke')
         ->toContain('fahrzeug_reichweite_km');
 });
@@ -68,6 +70,11 @@ it('erklaert die e-fahrstrecke als genannte kilometer statt reichweite', functio
         ->toContain('nicht die Reichweite des Autos')
         ->toContain('ungefähr 100 km')
         ->toContain('Nur fragen, wenn der Nutzer gar keine Kilometer genannt hat')
+        ->toContain('meint **immer** den Outlook-Kalender')
+        ->toContain('Fahrzeugwechsel')
+        ->toContain('nicht_buchbar_wegen_fuehrerschein')
+        ->toContain('ohne Führerscheinpflicht')
         ->and($erstellen)->toContain('nicht erneut fragen')
-        ->and($optionen)->toContain('buchung_erstellen');
+        ->and($erstellen)->toContain('meint immer den Outlook-Kalender')
+        ->and($optionen)->toContain('nicht_buchbar_wegen_fuehrerschein');
 });
