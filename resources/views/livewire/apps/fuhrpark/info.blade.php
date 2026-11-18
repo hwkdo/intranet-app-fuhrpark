@@ -17,50 +17,50 @@ $licenseBlocksSelfBooking = computed(fn () => ! app(DriverLicenseService::class)
 
 ?>
 <div>
-<x-intranet-app-fuhrpark::fuhrpark-layout heading="App-Info" subheading="Installierte Version und Release-Historie">
-    <div class="space-y-6">
-        <flux:card class="glass-card">
-            <flux:heading size="lg">Führerschein</flux:heading>
-
+    <x-intranet-app-fuhrpark::fuhrpark-layout heading="App-Info" subheading="Installierte Version und Release-Historie" icon="information-circle">
+        <div class="space-y-4">
             @if ($this->license)
-                <flux:table class="mt-4">
-                    <flux:table.rows>
-                        <flux:table.row>
-                            <flux:table.cell class="font-medium w-1/3">Kontrolle Personalwesen gültig bis</flux:table.cell>
-                            <flux:table.cell>{{ $this->license->valid_until->format('d.m.Y') }}</flux:table.cell>
-                        </flux:table.row>
+                <x-intranet-app-fuhrpark::section icon="identification" title="Führerschein" description="Kontrollstatus Ihrer Fahrerlaubnis">
+                    <div class="divide-y divide-[#d0e3f9] px-5 dark:divide-white/10">
+                        <x-intranet-app-fuhrpark::row label="Kontrolle Personalwesen gültig bis">
+                            {{ $this->license->valid_until->format('d.m.Y') }}
+                        </x-intranet-app-fuhrpark::row>
                         @if ($this->license->restricted_until)
-                            <flux:table.row>
-                                <flux:table.cell class="font-medium">Amtliche Befristung</flux:table.cell>
-                                <flux:table.cell>{{ $this->license->restricted_until->format('d.m.Y') }}</flux:table.cell>
-                            </flux:table.row>
+                            <x-intranet-app-fuhrpark::row label="Amtliche Befristung">
+                                {{ $this->license->restricted_until->format('d.m.Y') }}
+                            </x-intranet-app-fuhrpark::row>
                         @endif
-                    </flux:table.rows>
-                </flux:table>
+                    </div>
 
-                @if (! $this->isValid)
-                    <flux:callout variant="danger" class="mt-4" icon="exclamation-triangle">
-                        Ihr Führerschein ist nicht mehr gültig. Bitte wenden Sie sich an die Abteilung Personalwesen.
-                    </flux:callout>
-                @elseif ($this->isExpiringSoon)
-                    <flux:callout variant="warning" class="mt-4" icon="exclamation-triangle">
-                        Ihr Führerschein läuft in Kürze ab. Bitte wenden Sie sich an die Abteilung Personalwesen.
-                    </flux:callout>
-                @endif
+                    @if (! $this->isValid)
+                        <div class="px-5 pb-5">
+                            <x-intranet-app-fuhrpark::note icon="exclamation-triangle" title="Führerschein ungültig">
+                                Ihr Führerschein ist nicht mehr gültig. Bitte wenden Sie sich an die Abteilung Personalwesen.
+                            </x-intranet-app-fuhrpark::note>
+                        </div>
+                    @elseif ($this->isExpiringSoon)
+                        <div class="px-5 pb-5">
+                            <x-intranet-app-fuhrpark::note icon="exclamation-triangle" title="Führerschein läuft ab">
+                                Ihr Führerschein läuft in Kürze ab. Bitte wenden Sie sich an die Abteilung Personalwesen.
+                            </x-intranet-app-fuhrpark::note>
+                        </div>
+                    @endif
+                </x-intranet-app-fuhrpark::section>
             @else
-                <flux:callout variant="warning" class="mt-4" icon="exclamation-triangle">
+                <x-intranet-app-fuhrpark::empty icon="identification" title="Keine Führerscheinkontrolle">
                     Ihr Führerschein wurde noch nicht durch die Abteilung Personalwesen kontrolliert. Bitte setzen Sie sich mit der Abteilung Personalwesen in Verbindung.
-                </flux:callout>
+                </x-intranet-app-fuhrpark::empty>
             @endif
 
             @if ($this->licenseBlocksSelfBooking)
-                <flux:callout variant="danger" class="mt-4" icon="no-symbol">
+                <x-intranet-app-fuhrpark::note icon="no-symbol" title="Selbstbuchung gesperrt">
                     Sie können ohne gültigen Führerschein keine Fahrzeuge in Kategorien mit Führerscheinpflicht für sich selbst buchen. Kategorien ohne Führerscheinpflicht und Buchungen für andere Fahrer sind weiterhin möglich.
-                </flux:callout>
+                </x-intranet-app-fuhrpark::note>
             @endif
-        </flux:card>
 
-        @livewire('intranet-app-base::app-info', ['appIdentifier' => 'fuhrpark'])
-    </div>
-</x-intranet-app-fuhrpark::fuhrpark-layout>
+            <div class="glass-card overflow-hidden p-5">
+                @livewire('intranet-app-base::app-info', ['appIdentifier' => 'fuhrpark'])
+            </div>
+        </div>
+    </x-intranet-app-fuhrpark::fuhrpark-layout>
 </div>

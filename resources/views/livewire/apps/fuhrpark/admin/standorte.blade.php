@@ -67,11 +67,14 @@ mount(function (): void {
 ?>
 
 <div>
-    <flux:text class="mb-4 text-zinc-500">
-        Fahrzeugstandorte stehen beim Buchen zur Auswahl. Weitere Standorte können einem Fahrzeugstandort zugeordnet werden,
-        damit Nutzer dort automatisch den passenden Fahrzeugstandort vorausgewählt bekommen.
-    </flux:text>
-
+    <x-intranet-app-fuhrpark::section icon="map-pin" title="Standorte" description="Fahrzeugstandorte stehen beim Buchen zur Auswahl. Weitere Standorte können einem Fahrzeugstandort zugeordnet werden, damit Nutzer dort automatisch den passenden Fahrzeugstandort vorausgewählt bekommen.">
+    @if ($this->standorte->isEmpty())
+        <div class="p-5">
+            <x-intranet-app-fuhrpark::empty icon="map-pin" title="Keine Standorte">
+                Es sind keine Standorte vorhanden.
+            </x-intranet-app-fuhrpark::empty>
+        </div>
+    @else
     <flux:table>
         <flux:table.columns>
             <flux:table.column>Standort</flux:table.column>
@@ -91,7 +94,7 @@ mount(function (): void {
                     </flux:table.cell>
                     <flux:table.cell>
                         @if ($entry->isVehicleStandort)
-                            <flux:text class="text-sm text-zinc-500">—</flux:text>
+                            <flux:text class="text-sm text-slate-600 dark:text-white/70">—</flux:text>
                         @else
                             <flux:select
                                 wire:model="assignmentByStandortId.{{ $entry->standort->id }}"
@@ -121,4 +124,6 @@ mount(function (): void {
             @endforeach
         </flux:table.rows>
     </flux:table>
+    @endif
+    </x-intranet-app-fuhrpark::section>
 </div>

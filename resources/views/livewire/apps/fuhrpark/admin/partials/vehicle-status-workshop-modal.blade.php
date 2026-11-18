@@ -3,34 +3,41 @@
 
     <div class="mt-4 space-y-4">
         @if ($this->activeWorkshopBooking)
-            <flux:callout variant="info">
-                <flux:callout.heading>Werkstattfahrt läuft</flux:callout.heading>
-                <flux:callout.text>
-                    Fahrer: {{ $this->activeWorkshopBooking->driver?->name ?? '–' }}
-                    <br>
+            <x-intranet-app-fuhrpark::note icon="wrench-screwdriver" title="Werkstattfahrt läuft">
+                <p>Fahrer: {{ $this->activeWorkshopBooking->driver?->name ?? '–' }}</p>
+                <p>
                     Von {{ $this->activeWorkshopBooking->starts_at->format('d.m.Y H:i') }}
                     bis {{ $this->activeWorkshopBooking->ends_at->format('d.m.Y H:i') }}
-                </flux:callout.text>
-            </flux:callout>
+                </p>
+            </x-intranet-app-fuhrpark::note>
         @else
-            <flux:text class="text-sm text-zinc-500">
+            <p class="text-sm text-slate-600 dark:text-white/70">
                 Neue Werkstattfahrt für {{ $this->statusVehicle?->license_plate }} anlegen.
-            </flux:text>
+            </p>
 
-            <flux:select
-                wire:model="workshopDriverId"
-                variant="listbox"
-                searchable
-                label="Fahrer"
-                placeholder="Fahrer auswählen…"
-            >
-                @foreach ($this->workshopDrivers as $user)
-                    <flux:select.option value="{{ $user->id }}">{{ $user->name }}</flux:select.option>
-                @endforeach
-            </flux:select>
-            <flux:input wire:model="workshopStart" type="datetime-local" label="Werkstatt von" />
-            <flux:input wire:model="workshopEnd" type="datetime-local" label="Werkstatt bis" />
-            <flux:button variant="primary" wire:click="createWorkshop">Werkstattfahrt anlegen</flux:button>
+            <div class="divide-y divide-[#d0e3f9] dark:divide-white/10">
+                <x-intranet-app-fuhrpark::row label="Fahrer" wide>
+                    <flux:select
+                        wire:model="workshopDriverId"
+                        variant="listbox"
+                        searchable
+                        placeholder="Fahrer auswählen…"
+                    >
+                        @foreach ($this->workshopDrivers as $user)
+                            <flux:select.option value="{{ $user->id }}">{{ $user->name }}</flux:select.option>
+                        @endforeach
+                    </flux:select>
+                </x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="Werkstatt von">
+                    <flux:input wire:model="workshopStart" type="datetime-local" />
+                </x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="Werkstatt bis">
+                    <flux:input wire:model="workshopEnd" type="datetime-local" />
+                </x-intranet-app-fuhrpark::row>
+            </div>
+            <div class="flex justify-end">
+                <flux:button variant="primary" wire:click="createWorkshop">Werkstattfahrt anlegen</flux:button>
+            </div>
         @endif
     </div>
 </flux:modal>

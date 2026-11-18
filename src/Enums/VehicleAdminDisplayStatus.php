@@ -26,7 +26,7 @@ enum VehicleAdminDisplayStatus: string
         return match ($this) {
             self::Available => 'bg-green-50/90 dark:bg-green-950/30',
             self::Limited => 'bg-amber-50/90 dark:bg-amber-950/30',
-            self::Underway => 'bg-sky-50/90 dark:bg-sky-950/30',
+            self::Underway => 'bg-[#d0e3f9]/80 dark:bg-[#456494]/35',
             self::Unavailable => 'bg-red-50/90 dark:bg-red-950/30',
         };
     }
@@ -36,7 +36,7 @@ enum VehicleAdminDisplayStatus: string
         return match ($this) {
             self::Available => 'green',
             self::Limited => 'amber',
-            self::Underway => 'sky',
+            self::Underway => 'zinc',
             self::Unavailable => 'red',
         };
     }
@@ -62,7 +62,7 @@ enum VehicleAdminDisplayStatus: string
         return match ($this) {
             self::Available => 'bg-green-500',
             self::Limited => 'bg-amber-500',
-            self::Underway => 'bg-sky-500',
+            self::Underway => 'bg-[#456494]',
             self::Unavailable => 'bg-red-500',
         };
     }

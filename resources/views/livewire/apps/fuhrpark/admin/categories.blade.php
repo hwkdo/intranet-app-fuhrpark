@@ -69,8 +69,18 @@ $save = function (): void {
 ?>
 
 <div>
-    <flux:button wire:click="openCreate" class="mb-4">Neue Kategorie</flux:button>
+    <x-intranet-app-fuhrpark::section icon="tag" title="Kategorien" description="Führerscheinpflicht und Elektro-Eigenschaften">
+        <x-slot:actions>
+            <flux:button wire:click="openCreate" variant="primary" size="sm">Neue Kategorie</flux:button>
+        </x-slot:actions>
 
+    @if ($this->categories->isEmpty())
+        <div class="p-5">
+            <x-intranet-app-fuhrpark::empty icon="tag" title="Keine Kategorien">
+                Legen Sie die erste Fahrzeugkategorie an.
+            </x-intranet-app-fuhrpark::empty>
+        </div>
+    @else
     <flux:table>
         <flux:table.columns>
             <flux:table.column>Name</flux:table.column>
@@ -99,17 +109,31 @@ $save = function (): void {
             @endforeach
         </flux:table.rows>
     </flux:table>
+    @endif
+    </x-intranet-app-fuhrpark::section>
 
-    <flux:modal wire:model="showModal" class="md:w-lg">
-        <flux:heading size="lg">Kategorie</flux:heading>
-        <div class="mt-4 space-y-4">
-            <flux:input wire:model="name" label="Name" />
-            <flux:checkbox wire:model.live.boolean="isElectric" label="Elektro-Kategorie" />
+    <flux:modal wire:model="showModal" class="md:w-xl">
+        <flux:heading size="lg" class="text-[#073070] dark:text-white">Kategorie</flux:heading>
+        <div class="mt-2 divide-y divide-[#d0e3f9] dark:divide-white/10">
+            <x-intranet-app-fuhrpark::row label="Name">
+                <flux:input wire:model="name" />
+            </x-intranet-app-fuhrpark::row>
+            <x-intranet-app-fuhrpark::row label="Elektro-Kategorie">
+                <flux:checkbox wire:model.live.boolean="isElectric" />
+            </x-intranet-app-fuhrpark::row>
             @if ($isElectric)
-                <flux:input wire:model="electricRangeAvgKm" type="number" min="1" label="Durchschn. Reichweite (km)" />
-                <flux:input wire:model="electricChargeMinutesAvg" type="number" min="1" label="Durchschn. Ladezeit (Minuten)" />
+                <x-intranet-app-fuhrpark::row label="Durchschn. Reichweite (km)">
+                    <flux:input wire:model="electricRangeAvgKm" type="number" min="1" />
+                </x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="Durchschn. Ladezeit (Minuten)">
+                    <flux:input wire:model="electricChargeMinutesAvg" type="number" min="1" />
+                </x-intranet-app-fuhrpark::row>
             @endif
-            <flux:checkbox wire:model.boolean="requiresLicense" label="Führerschein erforderlich" />
+            <x-intranet-app-fuhrpark::row label="Führerschein erforderlich">
+                <flux:checkbox wire:model.boolean="requiresLicense" />
+            </x-intranet-app-fuhrpark::row>
+        </div>
+        <div class="mt-4 flex justify-end">
             <flux:button variant="primary" wire:click="save">Speichern</flux:button>
         </div>
     </flux:modal>

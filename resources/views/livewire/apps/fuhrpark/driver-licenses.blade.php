@@ -249,20 +249,26 @@ new #[Title('Fuhrpark - Führerscheine')] class extends Component
     }
 }; ?>
 <div>
-<x-intranet-app-fuhrpark::fuhrpark-layout heading="Führerscheine" subheading="Kontrollen und Verlängerungen verwalten">
-    <div class="space-y-6">
-        <flux:card class="glass-card">
-            <flux:heading size="lg">Neue Erstkontrolle</flux:heading>
-            <div class="mt-4 flex flex-col gap-4 lg:flex-row lg:items-end">
-                <flux:field class="flex-1">
-                    <flux:label>Mitarbeiter ohne Führerschein</flux:label>
-                    <flux:select wire:model="initialUserId" variant="listbox" searchable placeholder="Benutzer auswählen…">
-                        @foreach ($this->usersWithoutLicense as $user)
-                            <flux:select.option value="{{ $user->id }}">{{ $user->name }}</flux:select.option>
-                        @endforeach
-                    </flux:select>
-                </flux:field>
-                <div class="flex gap-2">
+<x-intranet-app-fuhrpark::fuhrpark-layout heading="Führerscheine" subheading="Kontrollen und Verlängerungen verwalten" icon="identification">
+    <div class="space-y-4">
+        <x-intranet-app-fuhrpark::section icon="plus" title="Neue Erstkontrolle" description="Mitarbeitende ohne hinterlegten Führerschein">
+            @if ($this->usersWithoutLicense->isEmpty())
+                <div class="p-5">
+                    <x-intranet-app-fuhrpark::empty icon="identification" title="Alle erfasst">
+                        Für alle aktiven Mitarbeitenden liegt bereits ein Führerschein vor.
+                    </x-intranet-app-fuhrpark::empty>
+                </div>
+            @else
+                <div class="divide-y divide-[#d0e3f9] px-5 dark:divide-white/10">
+                    <x-intranet-app-fuhrpark::row label="Mitarbeiter ohne Führerschein" wide>
+                        <flux:select wire:model="initialUserId" variant="listbox" searchable placeholder="Benutzer auswählen…">
+                            @foreach ($this->usersWithoutLicense as $user)
+                                <flux:select.option value="{{ $user->id }}">{{ $user->name }}</flux:select.option>
+                            @endforeach
+                        </flux:select>
+                    </x-intranet-app-fuhrpark::row>
+                </div>
+                <div class="flex flex-wrap justify-end gap-2 px-5 py-4">
                     <flux:button wire:click="extendOneYearInitial" wire:loading.attr="disabled">
                         +1 Jahr
                     </flux:button>
@@ -270,16 +276,22 @@ new #[Title('Fuhrpark - Führerscheine')] class extends Component
                         +Kontrolle
                     </flux:button>
                 </div>
-            </div>
-        </flux:card>
+            @endif
+        </x-intranet-app-fuhrpark::section>
 
-        <flux:card class="glass-card">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <flux:heading size="lg">Führerscheine</flux:heading>
-                <flux:input wire:model.live.debounce.300ms="search" placeholder="Nach Name suchen…" class="sm:max-w-xs" />
-            </div>
+        <x-intranet-app-fuhrpark::section icon="identification" title="Führerscheine" description="Gültigkeit und letzte Kontrolle">
+            <x-slot:actions>
+                <flux:input wire:model.live.debounce.300ms="search" placeholder="Nach Name suchen…" icon="magnifying-glass" class="sm:w-64" clearable />
+            </x-slot:actions>
 
-            <flux:table class="mt-4">
+            @if ($this->licenses->isEmpty())
+                <div class="p-5">
+                    <x-intranet-app-fuhrpark::empty icon="magnifying-glass" title="Keine Führerscheine">
+                        {{ $search === '' ? 'Es sind noch keine Führerscheine erfasst.' : 'Für die Suche wurde kein Führerschein gefunden.' }}
+                    </x-intranet-app-fuhrpark::empty>
+                </div>
+            @else
+            <flux:table>
                 <flux:table.columns>
                     <flux:table.column>Name</flux:table.column>
                     <flux:table.column>Letzte Kontrolle</flux:table.column>
@@ -288,7 +300,7 @@ new #[Title('Fuhrpark - Führerscheine')] class extends Component
                     <flux:table.column class="text-right">Aktionen</flux:table.column>
                 </flux:table.columns>
                 <flux:table.rows>
-                    @forelse ($this->licenses as $license)
+                    @foreach ($this->licenses as $license)
                         <flux:table.row wire:key="license-{{ $license->id }}">
                             <flux:table.cell>{{ $license->user->name }}</flux:table.cell>
                             <flux:table.cell>
@@ -315,16 +327,11 @@ new #[Title('Fuhrpark - Führerscheine')] class extends Component
                                 </div>
                             </flux:table.cell>
                         </flux:table.row>
-                    @empty
-                        <flux:table.row>
-                            <flux:table.cell colspan="5">
-                                <flux:text>Keine Führerscheine gefunden.</flux:text>
-                            </flux:table.cell>
-                        </flux:table.row>
-                    @endforelse
+                    @endforeach
                 </flux:table.rows>
             </flux:table>
-        </flux:card>
+            @endif
+        </x-intranet-app-fuhrpark::section>
     </div>
 
     <flux:modal wire:model="showControlModal" class="md:w-lg">
@@ -332,24 +339,20 @@ new #[Title('Fuhrpark - Führerscheine')] class extends Component
             {{ $controlLicenseId ? 'Folgekontrolle' : 'Erstkontrolle' }}
         </flux:heading>
 
-        <form wire:submit="saveControl" class="mt-4 space-y-4">
-            <flux:field>
-                <flux:label>Befristung (optional)</flux:label>
-                <flux:input type="date" wire:model="restrictedUntil" />
-            </flux:field>
-
-            <flux:field>
-                <flux:label>Bemerkung</flux:label>
-                <flux:textarea wire:model="note" rows="3" />
-            </flux:field>
-
-            <flux:field>
-                <flux:label>Scan / Anhang</flux:label>
-                <flux:input type="file" wire:model="scan" />
-                <flux:error name="scan" />
-            </flux:field>
-
-            <div class="flex justify-end gap-2">
+        <form wire:submit="saveControl" class="mt-2">
+            <div class="divide-y divide-[#d0e3f9] dark:divide-white/10">
+                <x-intranet-app-fuhrpark::row label="Befristung" description="Optional">
+                    <flux:input type="date" wire:model="restrictedUntil" />
+                </x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="Bemerkung" wide>
+                    <flux:textarea wire:model="note" rows="3" />
+                </x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="Scan / Anhang" wide>
+                    <flux:input type="file" wire:model="scan" />
+                    <flux:error name="scan" />
+                </x-intranet-app-fuhrpark::row>
+            </div>
+            <div class="mt-4 flex justify-end gap-2">
                 <flux:button type="button" wire:click="closeControlModal">Abbrechen</flux:button>
                 <flux:button type="submit" variant="primary" wire:loading.attr="disabled">Speichern</flux:button>
             </div>
@@ -360,34 +363,19 @@ new #[Title('Fuhrpark - Führerscheine')] class extends Component
         @if ($this->detailControl)
             <flux:heading size="lg">Führerscheinkontrolle</flux:heading>
 
-            <dl class="mt-4 space-y-3 text-sm">
-                <div>
-                    <dt class="font-medium text-zinc-500 dark:text-zinc-400">Datum</dt>
-                    <dd>{{ $this->detailControl->created_at->format('d.m.Y H:i') }}</dd>
-                </div>
-                <div>
-                    <dt class="font-medium text-zinc-500 dark:text-zinc-400">Kontrolleur</dt>
-                    <dd>{{ $this->detailControl->inspectedBy->name ?? '—' }}</dd>
-                </div>
-                <div>
-                    <dt class="font-medium text-zinc-500 dark:text-zinc-400">Kontrollierte/r</dt>
-                    <dd>{{ $this->detailControl->driverLicense->user->name ?? '—' }}</dd>
-                </div>
-                <div>
-                    <dt class="font-medium text-zinc-500 dark:text-zinc-400">Bemerkung</dt>
-                    <dd>{{ $this->detailControl->note ?? '—' }}</dd>
-                </div>
+            <div class="mt-2 divide-y divide-[#d0e3f9] dark:divide-white/10">
+                <x-intranet-app-fuhrpark::row label="Datum">{{ $this->detailControl->created_at->format('d.m.Y H:i') }}</x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="Kontrolleur">{{ $this->detailControl->inspectedBy->name ?? '—' }}</x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="Kontrollierte/r">{{ $this->detailControl->driverLicense->user->name ?? '—' }}</x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="Bemerkung" wide>{{ $this->detailControl->note ?? '—' }}</x-intranet-app-fuhrpark::row>
                 @if ($this->detailControl->hasFile())
-                    <div>
-                        <dt class="font-medium text-zinc-500 dark:text-zinc-400">Anhang</dt>
-                        <dd>
-                            <flux:link href="{{ route('apps.fuhrpark.driver-license-controls.download', $this->detailControl) }}" target="_blank">
-                                {{ $this->detailControl->file_name }}
-                            </flux:link>
-                        </dd>
-                    </div>
+                    <x-intranet-app-fuhrpark::row label="Anhang">
+                        <flux:link href="{{ route('apps.fuhrpark.driver-license-controls.download', $this->detailControl) }}" target="_blank">
+                            {{ $this->detailControl->file_name }}
+                        </flux:link>
+                    </x-intranet-app-fuhrpark::row>
                 @endif
-            </dl>
+            </div>
 
             <div class="mt-6 flex justify-end">
                 <flux:button wire:click="closeDetailModal">Schließen</flux:button>

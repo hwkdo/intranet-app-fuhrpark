@@ -46,10 +46,17 @@ $bookings = computed(function () {
 
 ?>
 <div>
-<x-intranet-app-fuhrpark::fuhrpark-layout heading="Mein Team" subheading="Buchungen Ihrer Mitarbeitenden">
+<x-intranet-app-fuhrpark::fuhrpark-layout heading="Mein Team" subheading="Buchungen Ihrer Mitarbeitenden" icon="user-group">
     @if($this->teamMemberIds->isEmpty())
-        <flux:callout>Keine Teammitglieder gefunden oder keine Vorgesetzten-Berechtigung.</flux:callout>
+        <x-intranet-app-fuhrpark::empty icon="user-group" title="Kein Team">
+            Keine Teammitglieder gefunden oder keine Vorgesetzten-Berechtigung.
+        </x-intranet-app-fuhrpark::empty>
+    @elseif($this->bookings->isEmpty())
+        <x-intranet-app-fuhrpark::empty icon="clipboard-document-list" title="Keine Buchungen">
+            Für Ihre Mitarbeitenden liegen im betrachteten Zeitraum keine Buchungen vor.
+        </x-intranet-app-fuhrpark::empty>
     @else
+        <x-intranet-app-fuhrpark::section icon="clipboard-document-list" title="Teambuchungen" description="Buchungen der Mitarbeitenden im letzten Monat">
         <flux:table>
             <flux:table.columns>
                 <flux:table.column>Fahrer</flux:table.column>
@@ -71,6 +78,7 @@ $bookings = computed(function () {
                 @endforeach
             </flux:table.rows>
         </flux:table>
+        </x-intranet-app-fuhrpark::section>
     @endif
 </x-intranet-app-fuhrpark::fuhrpark-layout>
 </div>

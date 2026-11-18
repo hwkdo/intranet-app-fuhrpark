@@ -231,7 +231,7 @@ on(['signature-confirmed' => function (string $img_src, string $base64, array $c
     @if ($embedded)
         @include('intranet-app-fuhrpark::livewire.apps.fuhrpark.partials.desk-content')
     @else
-        <x-intranet-app-fuhrpark::fuhrpark-layout heading="Zentrale" subheading="Ausgabe und Rückgabe">
+        <x-intranet-app-fuhrpark::fuhrpark-layout heading="Zentrale" subheading="Ausgabe und Rückgabe" icon="building-office">
             @include('intranet-app-fuhrpark::livewire.apps.fuhrpark.partials.desk-content')
         </x-intranet-app-fuhrpark::fuhrpark-layout>
     @endif

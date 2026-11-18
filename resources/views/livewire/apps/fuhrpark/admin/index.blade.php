@@ -26,94 +26,76 @@ mount(function (): void {
 
 ?>
 <div>
-<x-intranet-app-fuhrpark::fuhrpark-layout heading="Fuhrpark Admin" subheading="Stammdaten und Einstellungen">
-    <flux:tab.group>
-        <flux:tabs wire:model.live="activeTab">
-            <flux:tab name="fahrzeuge" icon="truck">Fahrzeuge</flux:tab>
-            <flux:tab name="kategorien" icon="tag">Kategorien</flux:tab>
-            <flux:tab name="projekte" icon="folder">Projekte</flux:tab>
-            <flux:tab name="buchungen" icon="calendar">Buchungen</flux:tab>
-            <flux:tab name="standorte" icon="map-pin">Standorte</flux:tab>
-            <flux:tab name="einstellungen" icon="cog-6-tooth">Einstellungen</flux:tab>
-            <flux:tab name="hintergrundbild" icon="photo">Hintergrund</flux:tab>
-            <flux:tab name="statistiken" icon="chart-bar">Statistik</flux:tab>
-            <flux:tab name="hintergrund" icon="clock">Hintergrund</flux:tab>
-        </flux:tabs>
+<x-intranet-app-fuhrpark::fuhrpark-layout heading="Administration" subheading="Stammdaten, Einstellungen und Statistik" icon="shield-check">
+    @php
+        $adminTabs = [
+            ['name' => 'fahrzeuge', 'icon' => 'truck', 'label' => 'Fahrzeuge'],
+            ['name' => 'kategorien', 'icon' => 'tag', 'label' => 'Kategorien'],
+            ['name' => 'projekte', 'icon' => 'folder', 'label' => 'Projekte'],
+            ['name' => 'buchungen', 'icon' => 'calendar', 'label' => 'Buchungen'],
+            ['name' => 'standorte', 'icon' => 'map-pin', 'label' => 'Standorte'],
+            ['name' => 'einstellungen', 'icon' => 'cog-6-tooth', 'label' => 'Einstellungen'],
+            ['name' => 'hintergrundbild', 'icon' => 'photo', 'label' => 'Hintergrund'],
+            ['name' => 'statistiken', 'icon' => 'chart-bar', 'label' => 'Statistik'],
+            ['name' => 'hintergrund', 'icon' => 'clock', 'label' => 'Hintergrund'],
+        ];
+    @endphp
 
-        <flux:tab.panel name="fahrzeuge">
-            @if ($activeTab === 'fahrzeuge')
-                <div class="min-h-[400px]">
-                    <livewire:apps.fuhrpark.admin.vehicles lazy />
-                </div>
-            @endif
-        </flux:tab.panel>
+    <div class="glass-card sticky top-3 z-20 p-3" style="--glass-opacity: 0.92">
+        <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="Administrationsbereiche">
+            @foreach ($adminTabs as $tab)
+                <x-intranet-app-fuhrpark::pill
+                    wire:key="admin-tab-{{ $tab['name'] }}"
+                    :icon="$tab['icon']"
+                    :active="$activeTab === $tab['name']"
+                    wire:click="$set('activeTab', '{{ $tab['name'] }}')"
+                    role="tab"
+                    :aria-selected="$activeTab === $tab['name'] ? 'true' : 'false'"
+                >{{ $tab['label'] }}</x-intranet-app-fuhrpark::pill>
+            @endforeach
+        </div>
+    </div>
 
-        <flux:tab.panel name="kategorien">
-            @if ($activeTab === 'kategorien')
-                <div class="min-h-[400px]">
-                    <livewire:apps.fuhrpark.admin.categories lazy />
-                </div>
-            @endif
-        </flux:tab.panel>
-
-        <flux:tab.panel name="projekte">
-            @if ($activeTab === 'projekte')
-                <div class="min-h-[400px]">
-                    <livewire:apps.fuhrpark.admin.projects lazy />
-                </div>
-            @endif
-        </flux:tab.panel>
-
-        <flux:tab.panel name="buchungen">
-            @if ($activeTab === 'buchungen')
-                <div class="min-h-[400px]">
-                    <livewire:apps.fuhrpark.admin.bookings lazy />
-                </div>
-            @endif
-        </flux:tab.panel>
-
-        <flux:tab.panel name="standorte">
-            @if ($activeTab === 'standorte')
-                <div class="min-h-[400px]">
-                    <livewire:apps.fuhrpark.admin.standorte lazy />
-                </div>
-            @endif
-        </flux:tab.panel>
-
-        <flux:tab.panel name="einstellungen">
-            @if ($activeTab === 'einstellungen')
-                <div class="min-h-[400px]">
-                    @livewire('intranet-app-base::admin-settings', [
-                        'appIdentifier' => 'fuhrpark',
-                        'settingsModelClass' => '\Hwkdo\IntranetAppFuhrpark\Models\IntranetAppFuhrparkSettings',
-                        'appSettingsClass' => '\Hwkdo\IntranetAppFuhrpark\Data\AppSettings',
-                    ], key('fuhrpark-admin-settings'))
-                </div>
-            @endif
-        </flux:tab.panel>
-
-        <flux:tab.panel name="hintergrundbild">
-            @if ($activeTab === 'hintergrundbild')
-                <div class="min-h-[400px]">
-                    @livewire('intranet-app-base::app-background-image', ['appIdentifier' => 'fuhrpark'], key('fuhrpark-admin-background'))
-                </div>
-            @endif
-        </flux:tab.panel>
-
-        <flux:tab.panel name="statistiken">
-            @if ($activeTab === 'statistiken')
-                <div class="min-h-[400px]">
-                    <livewire:apps.fuhrpark.admin.statistics />
-                </div>
-            @endif
-        </flux:tab.panel>
-    <flux:tab.panel name="hintergrund">
-        @if ($activeTab === 'hintergrund')
-            <div class="min-h-[400px]">
-                @livewire('intranet-app-base::background-activities', ['appIdentifier' => 'fuhrpark'], key('fuhrpark-admin-hintergrund'))
-            </div>
-        @endif
-    </flux:tab.panel>
-    </flux:tab.group>
+    @if ($activeTab === 'fahrzeuge')
+        <div class="min-h-[400px]">
+            <livewire:apps.fuhrpark.admin.vehicles lazy />
+        </div>
+    @elseif ($activeTab === 'kategorien')
+        <div class="min-h-[400px]">
+            <livewire:apps.fuhrpark.admin.categories lazy />
+        </div>
+    @elseif ($activeTab === 'projekte')
+        <div class="min-h-[400px]">
+            <livewire:apps.fuhrpark.admin.projects lazy />
+        </div>
+    @elseif ($activeTab === 'buchungen')
+        <div class="min-h-[400px]">
+            <livewire:apps.fuhrpark.admin.bookings lazy />
+        </div>
+    @elseif ($activeTab === 'standorte')
+        <div class="min-h-[400px]">
+            <livewire:apps.fuhrpark.admin.standorte lazy />
+        </div>
+    @elseif ($activeTab === 'einstellungen')
+        <div class="min-h-[400px]">
+            @livewire('intranet-app-base::admin-settings', [
+                'appIdentifier' => 'fuhrpark',
+                'settingsModelClass' => '\Hwkdo\IntranetAppFuhrpark\Models\IntranetAppFuhrparkSettings',
+                'appSettingsClass' => '\Hwkdo\IntranetAppFuhrpark\Data\AppSettings',
+            ], key('fuhrpark-admin-settings'))
+        </div>
+    @elseif ($activeTab === 'hintergrundbild')
+        <div class="glass-card min-h-[400px] overflow-hidden p-5">
+            @livewire('intranet-app-base::app-background-image', ['appIdentifier' => 'fuhrpark'], key('fuhrpark-admin-background'))
+        </div>
+    @elseif ($activeTab === 'statistiken')
+        <div class="min-h-[400px]">
+            <livewire:apps.fuhrpark.admin.statistics />
+        </div>
+    @elseif ($activeTab === 'hintergrund')
+        <div class="glass-card min-h-[400px] overflow-hidden p-5">
+            @livewire('intranet-app-base::background-activities', ['appIdentifier' => 'fuhrpark'], key('fuhrpark-admin-hintergrund'))
+        </div>
+    @endif
 </x-intranet-app-fuhrpark::fuhrpark-layout>
 </div>

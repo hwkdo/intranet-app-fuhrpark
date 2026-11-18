@@ -13,34 +13,18 @@ state(['exampleData' => [
 
 ?>
 <div>
-<x-intranet-app-fuhrpark::fuhrpark-layout heading="Beispiel-Seite" subheading="Demonstration der Fuhrpark-Funktionalität">
-    <flux:card>
-        <flux:heading size="lg" class="mb-4">Beispiel-Content</flux:heading>
-        <flux:text class="mb-6">
-            Diese Seite zeigt, wie eine typische App-Seite aussehen könnte.
-        </flux:text>
-        
-        <div class="space-y-4">
-            <div class="rounded-lg border p-4">
-                <flux:heading size="md">{{ $exampleData['name'] }}</flux:heading>
-                <flux:text class="mt-2">{{ $exampleData['description'] }}</flux:text>
-                <div class="mt-2 flex items-center gap-2">
-                    <flux:badge variant="success">{{ $exampleData['status'] }}</flux:badge>
-                    <flux:text class="text-sm text-zinc-500">{{ $exampleData['created_at'] }}</flux:text>
-                </div>
-            </div>
-            
-            <div class="rounded-lg border p-4">
-                <flux:heading size="md">Weitere Informationen</flux:heading>
-                <flux:text class="mt-2">
-                    Hier könnten weitere Details oder Aktionen für das Beispiel-Item angezeigt werden.
-                </flux:text>
-                <div class="mt-4 flex gap-2">
-                    <flux:button variant="primary" size="sm">Bearbeiten</flux:button>
-                    <flux:button variant="outline" size="sm">Löschen</flux:button>
-                </div>
-            </div>
+<x-intranet-app-fuhrpark::fuhrpark-layout heading="Beispiel-Seite" subheading="Demonstration der Fuhrpark-Funktionalität" icon="squares-2x2">
+    <x-intranet-app-fuhrpark::section icon="document-text" title="Beispiel" description="So sieht eine Glaskarte in der Fuhrpark-App aus.">
+        <div class="divide-y divide-[#d0e3f9] px-5 dark:divide-white/10">
+            <x-intranet-app-fuhrpark::row label="Name">{{ $exampleData['name'] }}</x-intranet-app-fuhrpark::row>
+            <x-intranet-app-fuhrpark::row label="Beschreibung" wide>{{ $exampleData['description'] }}</x-intranet-app-fuhrpark::row>
+            <x-intranet-app-fuhrpark::row label="Status">{{ $exampleData['status'] }}</x-intranet-app-fuhrpark::row>
+            <x-intranet-app-fuhrpark::row label="Angelegt">{{ $exampleData['created_at'] }}</x-intranet-app-fuhrpark::row>
         </div>
-    </flux:card>
+        <div class="flex justify-end gap-2 px-5 py-4">
+            <flux:button variant="primary" size="sm">Bearbeiten</flux:button>
+            <flux:button size="sm">Löschen</flux:button>
+        </div>
+    </x-intranet-app-fuhrpark::section>
 </x-intranet-app-fuhrpark::fuhrpark-layout>
 </div>

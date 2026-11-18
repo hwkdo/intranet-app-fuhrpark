@@ -63,7 +63,7 @@ new class extends Component
 ?>
 
 @placeholder
-    <flux:card class="h-full">
+    <div class="glass-card h-full p-4">
         <div class="mb-3 space-y-2">
             <flux:skeleton class="h-4 w-44" />
             <flux:skeleton class="h-3 w-64" />
@@ -73,7 +73,7 @@ new class extends Component
             <flux:skeleton class="h-14 w-full rounded-md" />
             <flux:skeleton class="h-14 w-full rounded-md" />
         </div>
-    </flux:card>
+    </div>
 @endplaceholder
 
 <x-intranet-app-base::dashboard.widget-card
@@ -85,22 +85,24 @@ new class extends Component
             href="{{ route('apps.fuhrpark.meine') }}"
             wire:key="fuhrpark-upcoming-booking-{{ $booking->id }}"
             wire:navigate
-            class="group block cursor-pointer rounded-md border border-zinc-200 px-3 py-2 transition-colors duration-150 hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-800/40 dark:hover:bg-white/15"
+            class="group block cursor-pointer rounded-md border border-[#d0e3f9] px-3 py-2 transition-colors duration-150 hover:bg-[#d0e3f9]/70 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/15"
         >
             <div class="flex items-start justify-between gap-3">
-                <div class="font-medium group-hover:text-zinc-900 dark:group-hover:text-white">
+                <div class="font-medium text-[#073070] group-hover:text-[#04214e] dark:text-white dark:group-hover:text-white">
                     {{ $booking->starts_at->format('d.m.Y H:i') }}
                 </div>
-                <div class="shrink-0 text-sm font-medium text-zinc-700 dark:text-white">
+                <div class="shrink-0 text-sm font-medium text-[#073070] dark:text-white">
                     {{ $booking->vehicle?->license_plate ?? '—' }}
                 </div>
             </div>
-            <div class="text-xs text-zinc-500 dark:text-white">
+            <div class="text-xs text-slate-600 dark:text-white/70">
                 {{ filled($booking->description) ? $booking->description : $booking->purpose->label() }}
             </div>
         </a>
     @empty
-        <flux:text class="text-zinc-500 dark:text-white">Keine kommenden Buchungen.</flux:text>
+        <x-intranet-app-fuhrpark::empty icon="calendar" title="Keine kommenden Buchungen">
+            Sobald Sie ein Fahrzeug buchen, erscheint es hier.
+        </x-intranet-app-fuhrpark::empty>
     @endforelse
 
     @if($this->hasMore)

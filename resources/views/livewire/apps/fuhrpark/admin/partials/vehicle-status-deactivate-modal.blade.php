@@ -5,26 +5,27 @@
 
     <div class="mt-4 space-y-4">
         @if ($this->statusVehicle && ! $this->statusVehicle->active)
-            <flux:callout variant="warning">
-                <flux:callout.heading>Fahrzeug deaktiviert</flux:callout.heading>
-                <flux:callout.text>
-                    @if ($this->statusVehicle->inactive_reason)
-                        Grund: {{ $this->statusVehicle->inactive_reason }}
-                    @else
-                        Das Fahrzeug ist derzeit nicht aktiv.
-                    @endif
-                </flux:callout.text>
-            </flux:callout>
+            <x-intranet-app-fuhrpark::note icon="no-symbol" title="Fahrzeug deaktiviert">
+                @if ($this->statusVehicle->inactive_reason)
+                    Grund: {{ $this->statusVehicle->inactive_reason }}
+                @else
+                    Das Fahrzeug ist derzeit nicht aktiv.
+                @endif
+            </x-intranet-app-fuhrpark::note>
             <flux:button variant="primary" wire:click="reactivateVehicle">Aktivieren</flux:button>
         @else
             @if ($deactivateStep === 1)
-                <div class="space-y-3">
-                    <flux:textarea wire:model="inactiveReason" label="Grund für Deaktivierung" />
+                <div class="divide-y divide-[#d0e3f9] dark:divide-white/10">
+                    <x-intranet-app-fuhrpark::row label="Grund für Deaktivierung" wide>
+                        <flux:textarea wire:model="inactiveReason" />
+                    </x-intranet-app-fuhrpark::row>
+                </div>
+                <div class="mt-4 flex justify-end">
                     <flux:button variant="primary" wire:click="checkDeactivateConflicts">Prüfen</flux:button>
                 </div>
             @else
                 <div class="space-y-4">
-                    <flux:text class="text-sm text-zinc-500">
+                    <flux:text class="text-sm text-slate-600 dark:text-white/70">
                         Grund: {{ $inactiveReason }}
                     </flux:text>
 

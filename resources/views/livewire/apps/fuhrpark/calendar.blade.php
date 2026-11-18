@@ -1,212 +1,360 @@
 <div>
-    <x-intranet-app-fuhrpark::fuhrpark-layout heading="Fuhrpark" subheading="Fahrzeuge buchen">
-        <div wire:ignore class="glass-card fuhrpark-calendar-shell p-2">
+    <x-intranet-app-fuhrpark::fuhrpark-layout heading="Kalender" subheading="Fahrzeuge buchen" icon="calendar">
+        <div wire:ignore class="glass-card fuhrpark-calendar-shell overflow-hidden p-3 sm:p-5">
             <div id="fuhrpark-calendar"></div>
         </div>
     </x-intranet-app-fuhrpark::fuhrpark-layout>
 
     <style>
-        #fuhrpark-calendar .fc {
-            --fc-border-color: rgb(208 227 249 / 0.8);
+        #fuhrpark-calendar.fc {
+            --fc-border-color: transparent;
             --fc-page-bg-color: transparent;
-            --fc-neutral-bg-color: rgb(208 227 249 / 0.35);
-            --fc-today-bg-color: rgb(207 227 248 / 0.45);
-            --fc-button-bg-color: rgb(208 227 249 / 0.8);
-            --fc-button-border-color: rgb(208 227 249);
-            --fc-button-text-color: rgb(30 41 59);
-            --fc-button-hover-bg-color: rgb(207 227 248);
-            --fc-button-hover-border-color: rgb(7 48 112 / 0.25);
-            --fc-button-active-bg-color: rgb(7 48 112);
-            --fc-button-active-border-color: rgb(7 48 112);
-            --fc-button-active-text-color: rgb(255 255 255);
+            --fc-neutral-bg-color: transparent;
+            --fc-today-bg-color: transparent;
+            --fc-event-border-color: transparent;
+            --fc-now-indicator-color: #073070;
         }
 
-        #fuhrpark-calendar .fc .fc-col-header-cell-cushion,
-        #fuhrpark-calendar .fc .fc-daygrid-day-number,
-        #fuhrpark-calendar .fc .fc-toolbar-title {
-            color: rgb(30 41 59);
+        #fuhrpark-calendar.fc .fc-toolbar.fc-header-toolbar {
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
         }
 
-        .dark #fuhrpark-calendar .fc {
-            --fc-border-color: rgb(255 255 255 / 0.08);
-            --fc-page-bg-color: transparent;
-            --fc-neutral-bg-color: rgb(4 33 78 / 0.95);
-            --fc-neutral-text-color: rgb(241 245 249);
-            --fc-today-bg-color: rgb(69 100 148 / 0.4);
-            --fc-button-bg-color: rgb(69 100 148 / 0.9);
-            --fc-button-border-color: rgb(255 255 255 / 0.12);
-            --fc-button-text-color: rgb(241 245 249);
-            --fc-button-hover-bg-color: rgb(69 100 148);
-            --fc-button-hover-border-color: rgb(255 255 255 / 0.2);
-            --fc-button-active-bg-color: rgb(4 33 78);
-            --fc-button-active-border-color: rgb(255 255 255 / 0.15);
-            --fc-button-active-text-color: rgb(255 255 255);
+        #fuhrpark-calendar.fc .fc-toolbar-title {
+            font-size: 1.35rem;
+            font-weight: 650;
+            letter-spacing: -0.02em;
+            color: #073070;
         }
 
-        .dark #fuhrpark-calendar .fc .fc-col-header-cell {
-            background-color: rgb(4 33 78 / 0.95);
+        #fuhrpark-calendar.fc .fc-button-group {
+            display: inline-flex;
+            gap: 0.375rem;
         }
 
-        .dark .glass-card.fuhrpark-calendar-shell .fc table thead th,
-        .dark .glass-card.fuhrpark-calendar-shell .fc .fc-col-header-cell,
-        .dark .glass-card.fuhrpark-calendar-shell .fc .fc-col-header-cell-cushion,
-        .dark .glass-card.fuhrpark-calendar-shell .fc .fc-col-header-cell a {
-            background-color: rgb(4 33 78 / 0.95) !important;
-            color: rgb(241 245 249) !important;
+        #fuhrpark-calendar.fc .fc-button {
+            border: 0 !important;
+            border-radius: 999px !important;
+            margin: 0 !important;
+            background: rgb(255 255 255 / 0.82) !important;
+            color: #073070 !important;
+            box-shadow: inset 0 0 0 1px #d0e3f9 !important;
+            font-size: 0.75rem;
+            font-weight: 650;
+            line-height: 1;
+            padding: 0.55rem 0.9rem;
+            text-transform: none;
         }
 
-        .dark #fuhrpark-calendar .fc .fc-col-header-cell-cushion,
-        .dark #fuhrpark-calendar .fc .fc-daygrid-day-number,
-        .dark #fuhrpark-calendar .fc .fc-toolbar-title {
-            color: rgb(241 245 249);
+        #fuhrpark-calendar.fc .fc-button:hover,
+        #fuhrpark-calendar.fc .fc-button:focus {
+            background: rgb(208 227 249 / 0.9) !important;
+            box-shadow: inset 0 0 0 1px #d0e3f9 !important;
         }
 
-        .dark #fuhrpark-calendar .fc .fc-daygrid-day-frame {
-            background-color: rgb(7 48 112 / 0.55);
+        #fuhrpark-calendar.fc .fc-button:disabled {
+            opacity: 0.45;
         }
 
-        .dark #fuhrpark-calendar .fc .fc-scrollgrid,
-        .dark #fuhrpark-calendar .fc .fc-scrollgrid-section > td,
-        .dark #fuhrpark-calendar .fc .fc-scrollgrid-section > th,
-        .dark #fuhrpark-calendar .fc .fc-scrollgrid-section-body > td {
-            background-color: transparent;
+        #fuhrpark-calendar.fc .fc-prev-button,
+        #fuhrpark-calendar.fc .fc-next-button {
+            width: 2.15rem;
+            padding-inline: 0;
+        }
+
+        #fuhrpark-calendar.fc .fc-icon {
+            font-size: 1rem;
+        }
+
+        #fuhrpark-calendar.fc .fc-scrollgrid,
+        #fuhrpark-calendar.fc .fc-scrollgrid-section > td,
+        #fuhrpark-calendar.fc .fc-scrollgrid-section > th,
+        #fuhrpark-calendar.fc .fc-scrollgrid td,
+        #fuhrpark-calendar.fc .fc-scrollgrid th {
+            border: 0 !important;
+            background: transparent !important;
+        }
+
+        #fuhrpark-calendar.fc .fc-col-header-cell-cushion {
+            padding: 0.35rem 0 0.85rem;
+            color: #456494;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            text-decoration: none;
+            text-transform: uppercase;
+        }
+
+        #fuhrpark-calendar.fc .fc-daygrid-day-frame {
+            min-height: 7.25rem;
+            border-radius: 1rem;
+            background: rgb(255 255 255 / 0.62);
+            box-shadow: inset 0 0 0 1px rgb(208 227 249 / 0.9);
+        }
+
+        #fuhrpark-calendar.fc .fc-daygrid-day {
+            padding: 0.28rem;
+        }
+
+        #fuhrpark-calendar.fc .fc-day-other .fc-daygrid-day-frame {
+            background: rgb(255 255 255 / 0.28);
+            box-shadow: none;
+        }
+
+        #fuhrpark-calendar.fc .fc-day-past .fc-daygrid-day-frame {
+            background: rgb(255 255 255 / 0.34);
+        }
+
+        #fuhrpark-calendar.fc .fc-day-today .fc-daygrid-day-frame {
+            background: rgb(208 227 249 / 0.55);
+            box-shadow: inset 0 0 0 1px #a0c7f2;
+        }
+
+        #fuhrpark-calendar.fc .fc-daygrid-day-top {
+            flex-direction: row;
+            padding: 0.45rem 0.45rem 0;
+        }
+
+        #fuhrpark-calendar.fc .fc-daygrid-day-number {
+            display: inline-grid;
+            width: 1.7rem;
+            height: 1.7rem;
+            place-items: center;
+            border-radius: 999px;
+            color: #073070;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        #fuhrpark-calendar.fc .fc-day-today .fc-daygrid-day-number {
+            background: #073070;
+            color: #fff;
+            box-shadow: 0 6px 14px rgb(7 48 112 / 0.28);
+        }
+
+        #fuhrpark-calendar.fc .fc-day-future,
+        #fuhrpark-calendar.fc .fc-day-today {
+            cursor: pointer;
+        }
+
+        #fuhrpark-calendar.fc .fc-daygrid-day-events {
+            margin: 0 0.35rem 0.4rem;
+        }
+
+        #fuhrpark-calendar.fc .fc-daygrid-event {
+            margin-top: 0.28rem;
+            border: 0 !important;
+            border-radius: 999px;
+            padding: 0.12rem 0.45rem;
+            font-size: 0.68rem;
+            font-weight: 650;
+            line-height: 1.35;
+        }
+
+        #fuhrpark-calendar.fc .fc-event-time {
+            font-weight: 750;
+        }
+
+        #fuhrpark-calendar.fc .fc-daygrid-event-dot {
+            display: none;
+        }
+
+        #fuhrpark-calendar.fc .fc-more-link {
+            display: inline-flex;
+            margin-top: 0.25rem;
+            border-radius: 999px;
+            background: rgb(255 255 255 / 0.8);
+            padding: 0.1rem 0.45rem;
+            color: #073070;
+            font-size: 0.68rem;
+            font-weight: 700;
+            box-shadow: inset 0 0 0 1px #d0e3f9;
+        }
+
+        #fuhrpark-calendar.fc .fc-popover {
+            overflow: hidden;
+            border: 0;
+            border-radius: 1rem;
+            background: rgb(255 255 255 / 0.96);
+            box-shadow: 0 18px 40px rgb(4 33 78 / 0.18);
+        }
+
+        #fuhrpark-calendar.fc .fc-popover-header {
+            background: #073070;
+            color: #fff;
+            padding: 0.55rem 0.75rem;
+        }
+
+        #fuhrpark-calendar.fc .fc-popover-close {
+            color: #fff;
+            opacity: 0.85;
         }
 
         .fuhrpark-calendar-event--own {
-            background-color: #2563eb !important;
-            border-color: #1d4ed8 !important;
+            background-color: #073070 !important;
+            color: #fff !important;
         }
 
         .fuhrpark-calendar-event--other {
-            background-color: #a1a1aa !important;
-            border-color: #71717a !important;
+            background-color: #a0c7f2 !important;
+            color: #04214e !important;
         }
 
         .fuhrpark-calendar-event--lock {
             background-color: #dc2626 !important;
-            border-color: #b91c1c !important;
-            color: #ffffff !important;
+            color: #fff !important;
         }
 
+        .fuhrpark-calendar-event--own .fc-event-title,
+        .fuhrpark-calendar-event--own .fc-event-time,
         .fuhrpark-calendar-event--lock .fc-event-title,
         .fuhrpark-calendar-event--lock .fc-event-time {
-            color: #ffffff !important;
+            color: #fff !important;
+        }
+
+        .dark #fuhrpark-calendar.fc .fc-toolbar-title,
+        .dark #fuhrpark-calendar.fc .fc-daygrid-day-number,
+        .dark #fuhrpark-calendar.fc .fc-button {
+            color: #fff !important;
+        }
+
+        .dark #fuhrpark-calendar.fc .fc-button {
+            background: rgb(255 255 255 / 0.08) !important;
+            box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14) !important;
+        }
+
+        .dark #fuhrpark-calendar.fc .fc-col-header-cell-cushion {
+            color: #d0e3f9;
+        }
+
+        .dark #fuhrpark-calendar.fc .fc-daygrid-day-frame {
+            background: rgb(255 255 255 / 0.06);
+            box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+        }
+
+        .dark #fuhrpark-calendar.fc .fc-day-today .fc-daygrid-day-frame {
+            background: rgb(69 100 148 / 0.45);
+            box-shadow: inset 0 0 0 1px rgb(160 199 242 / 0.45);
+        }
+
+        .dark #fuhrpark-calendar.fc .fc-day-today .fc-daygrid-day-number {
+            background: #d0e3f9;
+            color: #04214e !important;
         }
 
         .dark .fuhrpark-calendar-event--own {
-            background-color: #3b82f6 !important;
-            border-color: #2563eb !important;
+            background-color: #456494 !important;
         }
 
         .dark .fuhrpark-calendar-event--other {
-            background-color: rgb(69 100 148 / 0.95) !important;
-            border-color: rgb(4 33 78) !important;
-        }
-
-        .dark .fuhrpark-calendar-event--lock {
-            background-color: #ef4444 !important;
-            border-color: #dc2626 !important;
-            color: #ffffff !important;
-        }
-
-        .dark .fuhrpark-calendar-event--lock .fc-event-title,
-        .dark .fuhrpark-calendar-event--lock .fc-event-time {
-            color: #ffffff !important;
+            background-color: rgb(160 199 242 / 0.9) !important;
+            color: #04214e !important;
         }
     </style>
 
     <flux:modal wire:model.self="showBookModal" class="md:w-lg">
-        <flux:heading size="lg">Fahrzeug buchen</flux:heading>
-        <div class="mt-4 space-y-4">
-            <flux:heading size="sm">Von</flux:heading>
-            <div class="grid grid-cols-2 gap-4">
-                <flux:input wire:model.live="bookStartDate" type="date" label="Datum" />
-                <flux:input wire:model.live="bookStartTime" type="time" label="Uhrzeit" />
-            </div>
-            <flux:heading size="sm">Bis</flux:heading>
-            <div class="grid grid-cols-2 gap-4">
-                <flux:input wire:model.live="bookEndDate" type="date" label="Datum" />
-                <flux:input wire:model.live="bookEndTime" type="time" label="Uhrzeit" />
-            </div>
-
-            <flux:select
-                wire:model.live="bookStandortId"
-                variant="listbox"
-                searchable
-                label="Fahrzeugstandort"
-                placeholder="Fahrzeugstandort wählen…"
-            >
-                @foreach ($this->bookVehicleStandortOptions as $standort)
-                    <flux:select.option :value="$standort->id">{{ $standort->name }}</flux:select.option>
-                @endforeach
-            </flux:select>
-
-            <flux:select wire:model.live="bookCategoryId" variant="listbox" label="Fahrzeugkategorie" placeholder="Kategorie wählen">
-                @foreach ($this->bookCategoryOptions as $option)
-                    <flux:select.option
-                        :value="$option->category->id"
-                        :disabled="! $option->isAvailable"
-                    >
-                        {{ $option->label() }}
-                    </flux:select.option>
-                @endforeach
-            </flux:select>
-
+        <flux:heading size="lg" class="text-[#073070] dark:text-white">Fahrzeug buchen</flux:heading>
+        <div class="mt-2 divide-y divide-[#d0e3f9] dark:divide-white/10">
+            <x-intranet-app-fuhrpark::row label="Von" wide>
+                <div class="grid grid-cols-2 gap-2">
+                    <flux:input wire:model.live="bookStartDate" type="date" />
+                    <flux:input wire:model.live="bookStartTime" type="time" />
+                </div>
+            </x-intranet-app-fuhrpark::row>
+            <x-intranet-app-fuhrpark::row label="Bis" wide>
+                <div class="grid grid-cols-2 gap-2">
+                    <flux:input wire:model.live="bookEndDate" type="date" />
+                    <flux:input wire:model.live="bookEndTime" type="time" />
+                </div>
+            </x-intranet-app-fuhrpark::row>
+            <x-intranet-app-fuhrpark::row label="Fahrzeugstandort" wide>
+                <flux:select
+                    wire:model.live="bookStandortId"
+                    variant="listbox"
+                    searchable
+                    placeholder="Fahrzeugstandort wählen…"
+                >
+                    @foreach ($this->bookVehicleStandortOptions as $standort)
+                        <flux:select.option :value="$standort->id">{{ $standort->name }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+            </x-intranet-app-fuhrpark::row>
+            <x-intranet-app-fuhrpark::row label="Fahrzeugkategorie" wide>
+                <flux:select wire:model.live="bookCategoryId" variant="listbox" placeholder="Kategorie wählen">
+                    @foreach ($this->bookCategoryOptions as $option)
+                        <flux:select.option
+                            :value="$option->category->id"
+                            :disabled="! $option->isAvailable"
+                        >
+                            {{ $option->label() }}
+                        </flux:select.option>
+                    @endforeach
+                </flux:select>
+            </x-intranet-app-fuhrpark::row>
             @if ($this->bookRequiresElectricRoute)
-                <flux:callout>
-                    Hinweis E-Fahrzeug mit begrenzter Reichweite: Tragen Sie bitte die Gesamt-km Ihrer geplanten Route ein.
-                </flux:callout>
-                <flux:input
-                    wire:model.live="bookElectricRouteKm"
-                    type="number"
-                    min="1"
-                    label="Strecke in km"
-                    required
-                />
-                @if ($this->electricRouteExceedsCategoryRange)
-                    <flux:callout variant="danger">
-                        Die Reichweite dieser Fahrzeugkategorie beträgt {{ $this->selectedBookCategory?->averageElectricRangeKm() }} km und reicht somit für die voraussichtliche Strecke nicht aus.
-                    </flux:callout>
-                    @if (! $bookElectricRangeAcknowledged)
-                        <flux:button wire:click="acknowledgeElectricRangeLimit" class="h-auto! whitespace-normal py-3">
-                            <span class="block text-center leading-snug">
-                                Ich bin mir der Reichweitenbeschränkung bewusst und möchte<br>
-                                trotzdem das Fahrzeug buchen
-                            </span>
-                        </flux:button>
-                    @endif
+                <x-intranet-app-fuhrpark::row label="Strecke in km" description="Tragen Sie bitte die Gesamt-km Ihrer geplanten Route ein." wide>
+                    <flux:input wire:model.live="bookElectricRouteKm" type="number" min="1" required />
+                </x-intranet-app-fuhrpark::row>
+            @endif
+            @if ($this->canShowBookForm())
+                <x-intranet-app-fuhrpark::row label="Fahrer" wide>
+                    <flux:select wire:model.live="bookDriverId" variant="listbox" placeholder="Fahrer wählen">
+                        @foreach ($this->bookDriverOptions as $driver)
+                            <flux:select.option :value="$driver->id">
+                                {{ trim($driver->nachname.', '.$driver->vorname) }}
+                            </flux:select.option>
+                        @endforeach
+                    </flux:select>
+                </x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="Zweck" wide>
+                    <flux:input wire:model.live="bookDescription" />
+                </x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="Arbeitsfahrt">
+                    <flux:checkbox wire:model="bookIsCommute" />
+                </x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="Kalendereintrag">
+                    <flux:checkbox wire:model="bookSyncToCalendar" />
+                </x-intranet-app-fuhrpark::row>
+            @endif
+        </div>
+
+        <div class="mt-4 space-y-3">
+            @if ($this->bookRequiresElectricRoute && $this->electricRouteExceedsCategoryRange)
+                <x-intranet-app-fuhrpark::note icon="exclamation-triangle" title="Reichweite reicht nicht">
+                    Die Reichweite dieser Fahrzeugkategorie beträgt {{ $this->selectedBookCategory?->averageElectricRangeKm() }} km und reicht somit für die voraussichtliche Strecke nicht aus.
+                </x-intranet-app-fuhrpark::note>
+                @if (! $bookElectricRangeAcknowledged)
+                    <flux:button wire:click="acknowledgeElectricRangeLimit" class="h-auto! whitespace-normal py-3">
+                        <span class="block text-center leading-snug">
+                            Ich bin mir der Reichweitenbeschränkung bewusst und möchte<br>
+                            trotzdem das Fahrzeug buchen
+                        </span>
+                    </flux:button>
                 @endif
             @endif
 
             @if (! $bookStandortId)
-                <flux:callout variant="warning">Bitte einen Fahrzeugstandort wählen.</flux:callout>
+                <x-intranet-app-fuhrpark::note icon="map-pin">Bitte einen Fahrzeugstandort wählen.</x-intranet-app-fuhrpark::note>
             @elseif ($this->hasValidBookPeriod() && ! $this->hasAvailableBookCategory())
-                <flux:callout variant="warning">Keine Kategorie im gewählten Zeitraum verfügbar.</flux:callout>
+                <x-intranet-app-fuhrpark::empty icon="truck" title="Keine Kategorie verfügbar">
+                    Im gewählten Zeitraum ist keine Fahrzeugkategorie frei.
+                </x-intranet-app-fuhrpark::empty>
             @endif
 
-            @if ($this->canShowBookForm())
-                <flux:select wire:model.live="bookDriverId" variant="listbox" label="Fahrer" placeholder="Fahrer wählen">
-                    @foreach ($this->bookDriverOptions as $driver)
-                        <flux:select.option :value="$driver->id">
-                            {{ trim($driver->nachname.', '.$driver->vorname) }}
-                        </flux:select.option>
-                    @endforeach
-                </flux:select>
+            @if ($bookCategoryId && $this->bookCategoryRequiresLicense && ! $this->bookingDriverMeetsLicenseRequirement)
+                <x-intranet-app-fuhrpark::note icon="identification" title="Führerschein fehlt">
+                    @if ($this->isBookingForSelf)
+                        Sie können ohne gültigen Führerschein keine Fahrzeuge in dieser Kategorie für sich selbst buchen. Wählen Sie eine andere Kategorie, einen anderen Fahrer oder wenden Sie sich an die Personalabteilung.
+                    @else
+                        Der gewählte Fahrer hat keinen gültigen Führerschein für diese Kategorie.
+                    @endif
+                </x-intranet-app-fuhrpark::note>
+            @endif
 
-                @if ($bookCategoryId && $this->bookCategoryRequiresLicense && ! $this->bookingDriverMeetsLicenseRequirement)
-                    <flux:callout variant="danger">
-                        @if ($this->isBookingForSelf)
-                            Sie können ohne gültigen Führerschein keine Fahrzeuge in dieser Kategorie für sich selbst buchen. Wählen Sie eine andere Kategorie, einen anderen Fahrer oder wenden Sie sich an die Personalabteilung.
-                        @else
-                            Der gewählte Fahrer hat keinen gültigen Führerschein für diese Kategorie.
-                        @endif
-                    </flux:callout>
-                @endif
-
-                <flux:input wire:model.live="bookDescription" label="Zweck" />
-                <flux:checkbox wire:model="bookIsCommute" label="Arbeitsfahrt" />
-                <flux:checkbox wire:model="bookSyncToCalendar" label="Kalendereintrag" />
-                @if ($this->canSubmitBooking())
+            @if ($this->canShowBookForm() && $this->canSubmitBooking())
+                <div class="flex justify-end">
                     <flux:button
                         variant="primary"
                         wire:click="createBooking"
@@ -214,23 +362,25 @@
                     >
                         Buchen
                     </flux:button>
-                @endif
+                </div>
             @endif
         </div>
     </flux:modal>
 
     <flux:modal wire:model.self="showDetailModal" class="md:w-lg">
         @if ($this->selectedBooking)
-            <flux:heading size="lg">{{ $this->selectedBooking->vehicle->license_plate }}</flux:heading>
-            <flux:text class="mt-2">{{ $this->selectedBooking->description }}</flux:text>
-            <flux:text class="mt-1 text-sm text-zinc-500">
-                @if ($this->selectedBooking->starts_at->isSameDay($this->selectedBooking->ends_at))
-                    {{ $this->selectedBooking->starts_at->format('d.m.Y H:i') }} – {{ $this->selectedBooking->ends_at->format('H:i') }}
-                @else
-                    {{ $this->selectedBooking->starts_at->format('d.m.Y H:i') }} – {{ $this->selectedBooking->ends_at->format('d.m.Y H:i') }}
-                @endif
-            </flux:text>
-            <flux:text class="mt-1 text-sm">Fahrer: {{ $this->selectedBooking->driver->name ?? '-' }}</flux:text>
+            <flux:heading size="lg" class="text-[#073070] dark:text-white">{{ $this->selectedBooking->vehicle->license_plate }}</flux:heading>
+            <div class="mt-2 divide-y divide-[#d0e3f9] dark:divide-white/10">
+                <x-intranet-app-fuhrpark::row label="Zweck" wide>{{ $this->selectedBooking->description }}</x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="Zeitraum">
+                    @if ($this->selectedBooking->starts_at->isSameDay($this->selectedBooking->ends_at))
+                        {{ $this->selectedBooking->starts_at->format('d.m.Y H:i') }} – {{ $this->selectedBooking->ends_at->format('H:i') }}
+                    @else
+                        {{ $this->selectedBooking->starts_at->format('d.m.Y H:i') }} – {{ $this->selectedBooking->ends_at->format('d.m.Y H:i') }}
+                    @endif
+                </x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="Fahrer">{{ $this->selectedBooking->driver->name ?? '-' }}</x-intranet-app-fuhrpark::row>
+            </div>
             <div class="mt-4 flex gap-2">
                 @can('update', $this->selectedBooking)
                     <flux:button wire:click="startReschedule">Umbuchen</flux:button>
@@ -243,20 +393,28 @@
     </flux:modal>
 
     <flux:modal wire:model.self="showCancelModal" class="md:w-lg">
-        <flux:heading size="lg">Buchung löschen</flux:heading>
+        <flux:heading size="lg" class="text-[#073070] dark:text-white">Buchung löschen</flux:heading>
 
         @if ($this->cancelRequiresReason)
-            <flux:text class="mt-2 text-zinc-500">
-                Die Buchung ist überfällig. Bitte geben Sie eine Begründung an. Die Fuhrpark-Administration wird informiert.
-            </flux:text>
-            <flux:textarea wire:model="cancelReason" label="Begründung" class="mt-4" />
+            <div class="mt-4">
+                <x-intranet-app-fuhrpark::note icon="exclamation-triangle" title="Überfällige Buchung">
+                    Bitte geben Sie eine Begründung an. Die Fuhrpark-Administration wird informiert.
+                </x-intranet-app-fuhrpark::note>
+            </div>
+            <div class="mt-2 divide-y divide-[#d0e3f9] dark:divide-white/10">
+                <x-intranet-app-fuhrpark::row label="Begründung" wide>
+                    <flux:textarea wire:model="cancelReason" />
+                </x-intranet-app-fuhrpark::row>
+            </div>
         @else
-            <flux:text class="mt-4">
+            <p class="mt-4 text-sm text-slate-600 dark:text-white/70">
                 Möchten Sie die Buchung wirklich löschen?
-            </flux:text>
+            </p>
         @endif
 
-        <flux:button class="mt-4" variant="danger" wire:click="confirmCancelBooking">Löschen bestätigen</flux:button>
+        <div class="mt-4 flex justify-end">
+            <flux:button variant="danger" wire:click="confirmCancelBooking">Löschen bestätigen</flux:button>
+        </div>
     </flux:modal>
 
     <livewire:intranet-app-fuhrpark::booking-reschedule />
@@ -293,8 +451,25 @@
                 fuhrparkCalendar = new FullCalendar.Calendar(calendarEl, {
                     initialView: 'dayGridMonth',
                     locale: 'de',
+                    firstDay: 1,
                     height: 'auto',
                     hiddenDays: [0, 6],
+                    fixedWeekCount: false,
+                    dayMaxEventRows: 3,
+                    eventDisplay: 'block',
+                    displayEventTime: true,
+                    eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+                    headerToolbar: {
+                        start: 'title',
+                        center: '',
+                        end: 'today prev,next',
+                    },
+                    buttonText: {
+                        today: 'Heute',
+                    },
+                    moreLinkText: (count) => `+${count} weitere`,
+                    dayHeaderFormat: { weekday: 'short' },
+                    titleFormat: { year: 'numeric', month: 'long' },
                     events: (info) => $wire.calendarEvents(info.startStr, info.endStr),
                     dateClick: (info) => {
                         const today = new Date();

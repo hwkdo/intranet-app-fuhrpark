@@ -40,8 +40,18 @@ $openEdit = function (int $id): void {
 ?>
 
 <div>
-    <flux:button wire:click="openCreate" class="mb-4">Neues Projekt</flux:button>
+    <x-intranet-app-fuhrpark::section icon="folder" title="Projekte" description="Projektfahrten im Fahrtenbuch">
+        <x-slot:actions>
+            <flux:button wire:click="openCreate" variant="primary" size="sm">Neues Projekt</flux:button>
+        </x-slot:actions>
 
+    @if ($this->projects->isEmpty())
+        <div class="p-5">
+            <x-intranet-app-fuhrpark::empty icon="folder" title="Keine Projekte">
+                Legen Sie das erste Projekt an.
+            </x-intranet-app-fuhrpark::empty>
+        </div>
+    @else
     <flux:table>
         <flux:table.columns>
             <flux:table.column>Name</flux:table.column>
@@ -60,12 +70,20 @@ $openEdit = function (int $id): void {
             @endforeach
         </flux:table.rows>
     </flux:table>
+    @endif
+    </x-intranet-app-fuhrpark::section>
 
-    <flux:modal wire:model="showModal" class="md:w-lg">
-        <flux:heading size="lg">Projekt</flux:heading>
-        <div class="mt-4 space-y-4">
-            <flux:input wire:model="name" label="Name" />
-            <flux:checkbox wire:model.boolean="active" label="Aktiv" />
+    <flux:modal wire:model="showModal" class="md:w-xl">
+        <flux:heading size="lg" class="text-[#073070] dark:text-white">Projekt</flux:heading>
+        <div class="mt-2 divide-y divide-[#d0e3f9] dark:divide-white/10">
+            <x-intranet-app-fuhrpark::row label="Name">
+                <flux:input wire:model="name" />
+            </x-intranet-app-fuhrpark::row>
+            <x-intranet-app-fuhrpark::row label="Aktiv">
+                <flux:checkbox wire:model.boolean="active" />
+            </x-intranet-app-fuhrpark::row>
+        </div>
+        <div class="mt-4 flex justify-end">
             <flux:button variant="primary" wire:click="save">Speichern</flux:button>
         </div>
     </flux:modal>

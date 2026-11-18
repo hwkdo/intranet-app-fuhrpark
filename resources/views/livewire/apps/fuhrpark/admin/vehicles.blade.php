@@ -486,10 +486,10 @@ $createWorkshop = function (): void {
 ?>
 
 <div>
-    <div class="mb-4 flex flex-wrap items-center gap-2">
-        <flux:button wire:click="openCreate">Neues Fahrzeug</flux:button>
-
-        <flux:dropdown position="bottom" align="start">
+    <x-intranet-app-fuhrpark::section icon="truck" title="Fahrzeuge" description="Bestand, Status und Verfügbarkeit">
+        <x-slot:actions>
+            <flux:button wire:click="openCreate" variant="primary" size="sm">Neues Fahrzeug</flux:button>
+            <flux:dropdown position="bottom" align="end">
             <flux:button variant="ghost" icon="funnel" icon-trailing="chevron-down">
                 Statusfilter
                 @if ($this->activeStatusFilterCount < count(VehicleAdminDisplayStatus::cases()))
@@ -520,8 +520,15 @@ $createWorkshop = function (): void {
                 @endforeach
             </flux:menu>
         </flux:dropdown>
-    </div>
+        </x-slot:actions>
 
+    @if ($this->vehicles->isEmpty())
+        <div class="p-5">
+            <x-intranet-app-fuhrpark::empty icon="truck" title="Keine Fahrzeuge">
+                Keine Fahrzeuge für die gewählten Filter.
+            </x-intranet-app-fuhrpark::empty>
+        </div>
+    @else
     <flux:table>
         <flux:table.columns>
             <flux:table.column>Kennzeichen</flux:table.column>
@@ -532,7 +539,7 @@ $createWorkshop = function (): void {
             <flux:table.column></flux:table.column>
         </flux:table.columns>
         <flux:table.rows>
-            @forelse($this->vehicles as $vehicle)
+            @foreach($this->vehicles as $vehicle)
                 @php($displayStatus = $vehicle->adminDisplayStatus())
                 <flux:table.row wire:key="vehicle-row-{{ $vehicle->id }}" class="{{ $displayStatus->rowClass() }}">
                     <flux:table.cell class="font-medium">{{ $vehicle->license_plate }}</flux:table.cell>
@@ -543,7 +550,7 @@ $createWorkshop = function (): void {
                             {{ $displayStatus->label() }}
                         </flux:badge>
                         @if (! $vehicle->active && $vehicle->inactive_reason)
-                            <flux:text class="mt-1 block text-xs text-zinc-500">{{ $vehicle->inactive_reason }}</flux:text>
+                            <flux:text class="mt-1 block text-xs text-slate-600 dark:text-white/70">{{ $vehicle->inactive_reason }}</flux:text>
                         @endif
                     </flux:table.cell>
                     <flux:table.cell>
@@ -622,42 +629,58 @@ $createWorkshop = function (): void {
                         </flux:button>
                     </flux:table.cell>
                 </flux:table.row>
-            @empty
-                <flux:table.row>
-                    <flux:table.cell colspan="6" class="text-center text-zinc-500">
-                        Keine Fahrzeuge für die gewählten Filter.
-                    </flux:table.cell>
-                </flux:table.row>
-            @endforelse
+            @endforeach
         </flux:table.rows>
     </flux:table>
+    @endif
+    </x-intranet-app-fuhrpark::section>
 
-    <flux:modal wire:model="showModal" class="md:w-lg">
-        <flux:heading size="lg">{{ $editingId ? 'Fahrzeug bearbeiten' : 'Fahrzeug anlegen' }}</flux:heading>
-        <div class="mt-4 space-y-4">
-            <flux:input wire:model="licensePlate" label="Kennzeichen" />
-            <flux:select wire:model="categoryId" label="Kategorie">
-                @foreach($this->categories as $cat)
-                    <flux:select.option value="{{ $cat->id }}">{{ $cat->name }}</flux:select.option>
-                @endforeach
-            </flux:select>
-            <flux:select wire:model="standortId" label="Standort">
-                @foreach($this->standorte as $standort)
-                    <flux:select.option value="{{ $standort->id }}">{{ $standort->name }}</flux:select.option>
-                @endforeach
-            </flux:select>
-            <flux:input wire:model="manufacturer" label="Hersteller" />
-            <flux:input wire:model="model" label="Modell" />
-            <flux:select wire:model.live="fuelType" label="Kraftstoff">
-                <flux:select.option value="petrol">Benzin</flux:select.option>
-                <flux:select.option value="diesel">Diesel</flux:select.option>
-                <flux:select.option value="electric">Elektro</flux:select.option>
-            </flux:select>
+    <flux:modal wire:model="showModal" class="md:w-xl">
+        <flux:heading size="lg" class="text-[#073070] dark:text-white">{{ $editingId ? 'Fahrzeug bearbeiten' : 'Fahrzeug anlegen' }}</flux:heading>
+        <div class="mt-2 divide-y divide-[#d0e3f9] dark:divide-white/10">
+            <x-intranet-app-fuhrpark::row label="Kennzeichen">
+                <flux:input wire:model="licensePlate" />
+            </x-intranet-app-fuhrpark::row>
+            <x-intranet-app-fuhrpark::row label="Kategorie">
+                <flux:select wire:model="categoryId">
+                    @foreach($this->categories as $cat)
+                        <flux:select.option value="{{ $cat->id }}">{{ $cat->name }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+            </x-intranet-app-fuhrpark::row>
+            <x-intranet-app-fuhrpark::row label="Standort">
+                <flux:select wire:model="standortId">
+                    @foreach($this->standorte as $standort)
+                        <flux:select.option value="{{ $standort->id }}">{{ $standort->name }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+            </x-intranet-app-fuhrpark::row>
+            <x-intranet-app-fuhrpark::row label="Hersteller">
+                <flux:input wire:model="manufacturer" />
+            </x-intranet-app-fuhrpark::row>
+            <x-intranet-app-fuhrpark::row label="Modell">
+                <flux:input wire:model="model" />
+            </x-intranet-app-fuhrpark::row>
+            <x-intranet-app-fuhrpark::row label="Kraftstoff">
+                <flux:select wire:model.live="fuelType">
+                    <flux:select.option value="petrol">Benzin</flux:select.option>
+                    <flux:select.option value="diesel">Diesel</flux:select.option>
+                    <flux:select.option value="electric">Elektro</flux:select.option>
+                </flux:select>
+            </x-intranet-app-fuhrpark::row>
             @if ($fuelType === 'electric')
-                <flux:input wire:model="electricRangeKm" type="number" min="1" label="Reichweite (km)" />
-                <flux:input wire:model="electricChargeMinutes" type="number" min="1" label="Ladezeit (Minuten)" />
+                <x-intranet-app-fuhrpark::row label="Reichweite (km)">
+                    <flux:input wire:model="electricRangeKm" type="number" min="1" />
+                </x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="Ladezeit (Minuten)">
+                    <flux:input wire:model="electricChargeMinutes" type="number" min="1" />
+                </x-intranet-app-fuhrpark::row>
             @endif
-            <flux:checkbox wire:model.boolean="active" label="Aktiv" />
+            <x-intranet-app-fuhrpark::row label="Aktiv">
+                <flux:checkbox wire:model.boolean="active" />
+            </x-intranet-app-fuhrpark::row>
+        </div>
+        <div class="mt-4 flex justify-end">
             <flux:button variant="primary" wire:click="save">Speichern</flux:button>
         </div>
     </flux:modal>

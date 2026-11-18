@@ -7,25 +7,29 @@
         <flux:text>Leer lassen = unbegrenzt verfügbar.</flux:text>
 
         @if ($this->statusVehicle?->hasAvailabilityRestriction())
-            <flux:callout variant="warning">
-                <flux:callout.text>
-                    Aktuelle Beschränkung: {{ $this->statusVehicle->availabilityLabel() }}
-                </flux:callout.text>
-            </flux:callout>
+            <x-intranet-app-fuhrpark::note icon="calendar-days" title="Aktuelle Beschränkung">
+                {{ $this->statusVehicle->availabilityLabel() }}
+            </x-intranet-app-fuhrpark::note>
             <flux:button variant="ghost" wire:click="clearAvailability">
                 Beschränkung aufheben
             </flux:button>
         @endif
 
         @if ($availabilityStep === 1)
-            <div class="space-y-3">
-                <flux:input wire:model.live="availableFrom" type="datetime-local" label="Verfügbar ab" />
-                <flux:input wire:model.live="availableUntil" type="datetime-local" label="Verfügbar bis" />
+            <div class="divide-y divide-[#d0e3f9] dark:divide-white/10">
+                <x-intranet-app-fuhrpark::row label="Verfügbar ab">
+                    <flux:input wire:model.live="availableFrom" type="datetime-local" />
+                </x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="Verfügbar bis">
+                    <flux:input wire:model.live="availableUntil" type="datetime-local" />
+                </x-intranet-app-fuhrpark::row>
+            </div>
+            <div class="mt-4 flex justify-end">
                 <flux:button variant="primary" wire:click="checkAvailabilityConflicts">Prüfen</flux:button>
             </div>
         @else
             <div class="space-y-4">
-                <flux:text class="text-sm text-zinc-500">
+                <flux:text class="text-sm text-slate-600 dark:text-white/70">
                     @if ($availableFrom !== '')
                         Verfügbar ab {{ \Carbon\Carbon::parse($availableFrom)->format('d.m.Y H:i') }}
                     @else

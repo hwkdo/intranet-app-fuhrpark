@@ -149,12 +149,18 @@ on(['fuhrpark-booking-rescheduled' => function () {
 
 ?>
 <div>
-<x-intranet-app-fuhrpark::fuhrpark-layout heading="Meine Buchungen" subheading="Übersicht Ihrer Fahrzeugbuchungen">
-    <div class="mb-4 flex gap-2">
-        <flux:button wire:click="$set('filter', 'open')" :variant="$filter === 'open' ? 'primary' : 'ghost'">Offen</flux:button>
-        <flux:button wire:click="$set('filter', 'all')" :variant="$filter === 'all' ? 'primary' : 'ghost'">Alle</flux:button>
+<x-intranet-app-fuhrpark::fuhrpark-layout heading="Meine Buchungen" subheading="Übersicht Ihrer Fahrzeugbuchungen" icon="clipboard-document-list">
+    <div class="glass-card sticky top-3 z-20 flex flex-wrap gap-1.5 p-3" style="--glass-opacity: 0.92">
+        <x-intranet-app-fuhrpark::pill wire:click="$set('filter', 'open')" :active="$filter === 'open'">Offen</x-intranet-app-fuhrpark::pill>
+        <x-intranet-app-fuhrpark::pill wire:click="$set('filter', 'all')" :active="$filter === 'all'">Alle</x-intranet-app-fuhrpark::pill>
     </div>
 
+    @if ($this->bookings->isEmpty())
+        <x-intranet-app-fuhrpark::empty icon="clipboard-document-list" title="Keine Buchungen">
+            {{ $filter === 'open' ? 'Sie haben derzeit keine offenen Buchungen.' : 'Es liegen keine Buchungen vor.' }}
+        </x-intranet-app-fuhrpark::empty>
+    @else
+    <x-intranet-app-fuhrpark::section icon="truck" title="Buchungen" description="Zeitraum, Zweck und nächste Schritte">
     <flux:table>
         <flux:table.columns>
             <flux:table.column>Fahrzeug</flux:table.column>
@@ -189,24 +195,40 @@ on(['fuhrpark-booking-rescheduled' => function () {
                     </flux:table.cell>
                 </flux:table.row>
             @endforeach
-        </flux:table.rows>
+            </flux:table.rows>
     </flux:table>
+    </x-intranet-app-fuhrpark::section>
+    @endif
 
     <flux:modal wire:model="showLogbookModal" class="md:w-lg">
-        <flux:heading size="lg">Fahrtenbucheintrag</flux:heading>
-        <div class="mt-4 space-y-4">
-            <flux:input wire:model="logbookRoute" label="Route" />
-            <flux:input wire:model="logbookKmCommute" type="number" label="KM Arbeitsfahrt" />
-            <flux:input wire:model="logbookKmProject" type="number" label="KM Projektfahrt" />
+        <flux:heading size="lg" class="text-[#073070] dark:text-white">Fahrtenbucheintrag</flux:heading>
+        <div class="mt-2 divide-y divide-[#d0e3f9] dark:divide-white/10">
+            <x-intranet-app-fuhrpark::row label="Route" wide>
+                <flux:input wire:model="logbookRoute" />
+            </x-intranet-app-fuhrpark::row>
+            <x-intranet-app-fuhrpark::row label="KM Arbeitsfahrt">
+                <flux:input wire:model="logbookKmCommute" type="number" />
+            </x-intranet-app-fuhrpark::row>
+            <x-intranet-app-fuhrpark::row label="KM Projektfahrt">
+                <flux:input wire:model="logbookKmProject" type="number" />
+            </x-intranet-app-fuhrpark::row>
             @if($logbookKmProject > 0)
-                <flux:select wire:model="logbookProjectId" label="Projekt">
-                    @foreach($this->projects as $project)
-                        <flux:select.option value="{{ $project->id }}">{{ $project->name }}</flux:select.option>
-                    @endforeach
-                </flux:select>
+                <x-intranet-app-fuhrpark::row label="Projekt">
+                    <flux:select wire:model="logbookProjectId">
+                        @foreach($this->projects as $project)
+                            <flux:select.option value="{{ $project->id }}">{{ $project->name }}</flux:select.option>
+                        @endforeach
+                    </flux:select>
+                </x-intranet-app-fuhrpark::row>
             @endif
-            <flux:checkbox wire:model="logbookFueled" label="Getankt" />
-            <flux:checkbox wire:model="logbookCleaned" label="Gereinigt" />
+            <x-intranet-app-fuhrpark::row label="Getankt">
+                <flux:checkbox wire:model="logbookFueled" />
+            </x-intranet-app-fuhrpark::row>
+            <x-intranet-app-fuhrpark::row label="Gereinigt">
+                <flux:checkbox wire:model="logbookCleaned" />
+            </x-intranet-app-fuhrpark::row>
+        </div>
+        <div class="mt-4 flex justify-end">
             <flux:button variant="primary" wire:click="saveLogbook">Speichern</flux:button>
         </div>
     </flux:modal>
@@ -215,50 +237,24 @@ on(['fuhrpark-booking-rescheduled' => function () {
         <flux:heading size="lg">Fahrtenbucheintrag</flux:heading>
 
         @if ($this->selectedLogbookEntry)
-            <div class="mt-4 space-y-3">
-                <flux:text>
-                    <span class="font-medium">Fahrzeug:</span>
-                    {{ $this->selectedBooking?->vehicle->license_plate }}
-                </flux:text>
-                <flux:text>
-                    <span class="font-medium">Zeitraum:</span>
+            <div class="mt-2 divide-y divide-[#d0e3f9] dark:divide-white/10">
+                <x-intranet-app-fuhrpark::row label="Fahrzeug">{{ $this->selectedBooking?->vehicle->license_plate }}</x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="Zeitraum">
                     {{ $this->selectedBooking?->starts_at->format('d.m.Y H:i') }}
                     –
                     {{ $this->selectedBooking?->ends_at->format('d.m.Y H:i') }}
-                </flux:text>
-                <flux:text>
-                    <span class="font-medium">Route:</span>
-                    {{ $this->selectedLogbookEntry->route }}
-                </flux:text>
-                <flux:text>
-                    <span class="font-medium">KM Arbeitsfahrt:</span>
-                    {{ $this->selectedLogbookEntry->km_commute }}
-                </flux:text>
-                <flux:text>
-                    <span class="font-medium">KM Projektfahrt:</span>
-                    {{ $this->selectedLogbookEntry->km_project }}
-                </flux:text>
+                </x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="Route">{{ $this->selectedLogbookEntry->route }}</x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="KM Arbeitsfahrt">{{ $this->selectedLogbookEntry->km_commute }}</x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="KM Projektfahrt">{{ $this->selectedLogbookEntry->km_project }}</x-intranet-app-fuhrpark::row>
                 @if ($this->selectedLogbookEntry->project)
-                    <flux:text>
-                        <span class="font-medium">Projekt:</span>
-                        {{ $this->selectedLogbookEntry->project->name }}
-                    </flux:text>
+                    <x-intranet-app-fuhrpark::row label="Projekt">{{ $this->selectedLogbookEntry->project->name }}</x-intranet-app-fuhrpark::row>
                 @endif
-                <flux:text>
-                    <span class="font-medium">KM Stand:</span>
-                    {{ $this->selectedBooking?->km_start ?? '–' }} → {{ $this->selectedBooking?->km_end ?? '–' }}
-                </flux:text>
-                <flux:text>
-                    <span class="font-medium">Getankt:</span> {{ $this->selectedLogbookEntry->fueled ? 'Ja' : 'Nein' }}
-                </flux:text>
-                <flux:text>
-                    <span class="font-medium">Gereinigt:</span> {{ $this->selectedLogbookEntry->cleaned ? 'Ja' : 'Nein' }}
-                </flux:text>
+                <x-intranet-app-fuhrpark::row label="KM Stand">{{ $this->selectedBooking?->km_start ?? '–' }} → {{ $this->selectedBooking?->km_end ?? '–' }}</x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="Getankt">{{ $this->selectedLogbookEntry->fueled ? 'Ja' : 'Nein' }}</x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="Gereinigt">{{ $this->selectedLogbookEntry->cleaned ? 'Ja' : 'Nein' }}</x-intranet-app-fuhrpark::row>
                 @if ($this->selectedLogbookEntry->note)
-                    <flux:text>
-                        <span class="font-medium">Notiz:</span>
-                        {{ $this->selectedLogbookEntry->note }}
-                    </flux:text>
+                    <x-intranet-app-fuhrpark::row label="Notiz" wide>{{ $this->selectedLogbookEntry->note }}</x-intranet-app-fuhrpark::row>
                 @endif
             </div>
         @endif
@@ -268,10 +264,14 @@ on(['fuhrpark-booking-rescheduled' => function () {
         <flux:heading size="lg">Buchung löschen</flux:heading>
 
         @if ($this->cancelRequiresReason)
-            <flux:text class="mt-2 text-zinc-500">
+            <p class="mt-2 text-sm text-slate-600 dark:text-white/70">
                 Die Buchung ist überfällig. Bitte geben Sie eine Begründung an. Die Fuhrpark-Administration wird informiert.
-            </flux:text>
-            <flux:textarea wire:model="cancelReason" label="Begründung" class="mt-4" />
+            </p>
+            <div class="mt-4">
+                <x-intranet-app-fuhrpark::row label="Begründung" wide>
+                    <flux:textarea wire:model="cancelReason" />
+                </x-intranet-app-fuhrpark::row>
+            </div>
         @else
             <flux:text class="mt-4">
                 Möchten Sie die Buchung wirklich löschen?

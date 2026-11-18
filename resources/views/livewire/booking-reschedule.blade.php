@@ -1,55 +1,62 @@
 <div>
     <flux:modal wire:model.self="showModal" class="md:w-lg">
-        <flux:heading size="lg">Umbuchen</flux:heading>
+        <flux:heading size="lg" class="text-[#073070] dark:text-white">Umbuchen</flux:heading>
+        <div class="mt-2 divide-y divide-[#d0e3f9] dark:divide-white/10">
+            <x-intranet-app-fuhrpark::row label="Von" wide>
+                <div class="grid grid-cols-2 gap-2">
+                    <flux:input wire:model.live="rescheduleStartDate" type="date" />
+                    <flux:input wire:model.live="rescheduleStartTime" type="time" />
+                </div>
+            </x-intranet-app-fuhrpark::row>
+            <x-intranet-app-fuhrpark::row label="Bis" wide>
+                <div class="grid grid-cols-2 gap-2">
+                    <flux:input wire:model.live="rescheduleEndDate" type="date" />
+                    <flux:input wire:model.live="rescheduleEndTime" type="time" />
+                </div>
+            </x-intranet-app-fuhrpark::row>
+        </div>
         <div class="mt-4 space-y-4">
-            <flux:heading size="sm">Von</flux:heading>
-            <div class="grid grid-cols-2 gap-4">
-                <flux:input wire:model.live="rescheduleStartDate" type="date" label="Datum" />
-                <flux:input wire:model.live="rescheduleStartTime" type="time" label="Uhrzeit" />
+            <div class="flex justify-end">
+                <flux:button variant="primary" wire:click="checkRescheduleAvailability">Verfügbarkeit prüfen</flux:button>
             </div>
-            <flux:heading size="sm">Bis</flux:heading>
-            <div class="grid grid-cols-2 gap-4">
-                <flux:input wire:model.live="rescheduleEndDate" type="date" label="Datum" />
-                <flux:input wire:model.live="rescheduleEndTime" type="time" label="Uhrzeit" />
-            </div>
-            <flux:button variant="primary" wire:click="checkRescheduleAvailability">Verfügbarkeit prüfen</flux:button>
 
             @if ($rescheduleChecked)
                 @if ($this->rescheduleAvailability->noneAvailable)
-                    <flux:callout variant="warning">
-                        Kein freies Fahrzeug in keiner Kategorie im gewählten Zeitraum verfügbar.
-                    </flux:callout>
+                    <x-intranet-app-fuhrpark::empty icon="truck" title="Kein Fahrzeug frei">
+                        Im gewählten Zeitraum ist in keiner Kategorie ein Fahrzeug verfügbar.
+                    </x-intranet-app-fuhrpark::empty>
                 @else
                     @if ($this->rescheduleAvailability->hasSameCategoryAlternatives())
                         @if ($this->canSelectRescheduleVehicle)
-                            <flux:checkbox
-                                wire:model.live="reschedulePreferSameVehicle"
-                                label="Gleiches Fahrzeug bevorzugen"
-                            />
-                            <flux:text>Freie Fahrzeuge in Ihrer Kategorie:</flux:text>
-                            <div class="flex flex-wrap gap-2">
+                            <div class="divide-y divide-[#d0e3f9] dark:divide-white/10">
+                                <x-intranet-app-fuhrpark::row label="Gleiches Fahrzeug bevorzugen">
+                                    <flux:checkbox wire:model.live="reschedulePreferSameVehicle" />
+                                </x-intranet-app-fuhrpark::row>
+                            </div>
+                            <p class="text-sm font-medium text-[#073070] dark:text-white">Freie Fahrzeuge in Ihrer Kategorie</p>
+                            <div class="flex flex-wrap gap-1.5">
                                 @foreach ($this->rescheduleAvailability->sameCategory as $vehicle)
-                                    <flux:button
+                                    <x-intranet-app-fuhrpark::pill
                                         wire:key="reschedule-same-{{ $vehicle->id }}"
                                         wire:click="selectRescheduleVehicle({{ $vehicle->id }})"
-                                        :variant="$rescheduleVehicleId === $vehicle->id ? 'primary' : 'ghost'"
+                                        :active="$rescheduleVehicleId === $vehicle->id"
                                     >
                                         {{ $vehicle->license_plate }}
                                         @if ($this->selectedBooking && $vehicle->id === $this->selectedBooking->vehicle_id)
                                             (bisheriges Fahrzeug)
                                         @endif
-                                    </flux:button>
+                                    </x-intranet-app-fuhrpark::pill>
                                 @endforeach
                             </div>
                         @else
-                            <flux:callout>
+                            <x-intranet-app-fuhrpark::note icon="truck">
                                 In Ihrer Kategorie ist ein Fahrzeug verfügbar. Es wird automatisch das beste Fahrzeug zugewiesen.
-                            </flux:callout>
+                            </x-intranet-app-fuhrpark::note>
                         @endif
                     @elseif (! $this->canSelectRescheduleVehicle)
-                        <flux:callout>
+                        <x-intranet-app-fuhrpark::note icon="exclamation-triangle" title="Kategorie ausgebucht">
                             In Ihrer Kategorie ist im gewählten Zeitraum kein Fahrzeug frei. Bitte wählen Sie eine andere Kategorie.
-                        </flux:callout>
+                        </x-intranet-app-fuhrpark::note>
                     @endif
 
                     @if (
@@ -57,44 +64,44 @@
                         && ($this->canSelectRescheduleVehicle || ! $this->rescheduleAvailability->hasSameCategoryAlternatives())
                     )
                         @if ($this->canSelectRescheduleVehicle && ! $this->rescheduleAvailability->hasSameCategoryAlternatives())
-                            <flux:callout>
+                            <x-intranet-app-fuhrpark::note icon="exclamation-triangle" title="Kategorie ausgebucht">
                                 In Ihrer Kategorie ist im gewählten Zeitraum kein Fahrzeug frei. Bitte wählen Sie eine andere Kategorie und ein konkretes Fahrzeug.
-                            </flux:callout>
+                            </x-intranet-app-fuhrpark::note>
                         @endif
 
-                        <flux:text>
+                        <p class="text-sm font-medium text-[#073070] dark:text-white">
                             @if ($this->canSelectRescheduleVehicle && $this->rescheduleAvailability->hasSameCategoryAlternatives())
-                                Weitere verfügbare Kategorien:
+                                Weitere verfügbare Kategorien
                             @else
-                                Verfügbare Kategorien:
+                                Verfügbare Kategorien
                             @endif
-                        </flux:text>
-                        <div class="flex flex-wrap gap-2">
+                        </p>
+                        <div class="flex flex-wrap gap-1.5">
                             @foreach ($this->rescheduleAvailability->otherCategories as $group)
-                                <flux:button
+                                <x-intranet-app-fuhrpark::pill
                                     wire:key="reschedule-cat-{{ $group->category->id }}"
                                     wire:click="selectRescheduleOtherCategory({{ $group->category->id }})"
-                                    :variant="$this->canSelectRescheduleVehicle && $rescheduleOtherCategoryId === $group->category->id ? 'primary' : 'ghost'"
+                                    :active="$this->canSelectRescheduleVehicle && $rescheduleOtherCategoryId === $group->category->id"
                                     wire:loading.attr="disabled"
                                     wire:target="selectRescheduleOtherCategory"
                                 >
                                     {{ $group->category->name }}
                                     ({{ $group->vehicles->count() }} frei)
-                                </flux:button>
+                                </x-intranet-app-fuhrpark::pill>
                             @endforeach
                         </div>
 
                         @if ($this->canSelectRescheduleVehicle && $rescheduleOtherCategoryId && $this->rescheduleOtherCategoryVehicles->isNotEmpty())
-                            <flux:text>Freie Fahrzeuge in dieser Kategorie:</flux:text>
-                            <div class="flex flex-wrap gap-2">
+                            <p class="text-sm font-medium text-[#073070] dark:text-white">Freie Fahrzeuge in dieser Kategorie</p>
+                            <div class="flex flex-wrap gap-1.5">
                                 @foreach ($this->rescheduleOtherCategoryVehicles as $vehicle)
-                                    <flux:button
+                                    <x-intranet-app-fuhrpark::pill
                                         wire:key="reschedule-other-{{ $vehicle->id }}"
                                         wire:click="selectRescheduleVehicle({{ $vehicle->id }})"
-                                        :variant="$rescheduleVehicleId === $vehicle->id ? 'primary' : 'ghost'"
+                                        :active="$rescheduleVehicleId === $vehicle->id"
                                     >
                                         {{ $vehicle->license_plate }}
-                                    </flux:button>
+                                    </x-intranet-app-fuhrpark::pill>
                                 @endforeach
                             </div>
                         @endif

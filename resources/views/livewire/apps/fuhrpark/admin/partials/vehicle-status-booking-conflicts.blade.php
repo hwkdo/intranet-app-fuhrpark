@@ -6,9 +6,9 @@
 ])
 
 @if ($bookings->isNotEmpty())
-    <flux:callout variant="warning">
+    <x-intranet-app-fuhrpark::note icon="exclamation-triangle">
         {{ $warningMessage }}
-    </flux:callout>
+    </x-intranet-app-fuhrpark::note>
 
     <div class="space-y-3">
         @foreach ($bookings as $booking)
@@ -19,7 +19,5 @@
         @endforeach
     </div>
 @else
-    <flux:callout variant="success">
-        {{ $emptyMessage }}
-    </flux:callout>
+    <x-intranet-app-fuhrpark::empty icon="check-circle" :title="$emptyMessage" />
 @endif

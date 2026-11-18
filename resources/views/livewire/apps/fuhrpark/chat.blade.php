@@ -39,8 +39,9 @@ $hasApiKey = computed(fn (): bool => $this->apiKey !== '');
 ?>
 
 <div>
-    <x-intranet-app-fuhrpark::fuhrpark-layout heading="KI-Chat" subheading="Fahrzeugbuchungen mit KI und MCP-Server">
+    <x-intranet-app-fuhrpark::fuhrpark-layout heading="KI-Chat" subheading="Fahrzeugbuchungen mit KI und MCP-Server" icon="chat-bubble-left-right">
         @if ($this->hasApiKey)
+            <div class="glass-card overflow-hidden p-4">
             @livewire('prism-chat', [
                 'appIdentifier' => 'fuhrpark',
                 'model' => $this->model,
@@ -56,22 +57,16 @@ $hasApiKey = computed(fn (): bool => $this->apiKey !== '');
                     'Für welche Fahrten fehlt noch ein Fahrtenbuch-Eintrag?',
                 ],
             ])
+            </div>
         @else
-            <flux:card class="glass-card">
-                <flux:callout variant="warning" class="mb-4">
-                    <flux:heading size="sm">API-Token fehlt</flux:heading>
-                    <flux:text>
-                        Um den KI-Chat zu nutzen, müssen Sie einen OpenWebUI API-Token in Ihren globalen Einstellungen konfigurieren.
-                    </flux:text>
-                </flux:callout>
-
-                <flux:button
-                    variant="primary"
-                    href="{{ route('settings.all') }}"
-                >
-                    Zu den Einstellungen
-                </flux:button>
-            </flux:card>
+            <x-intranet-app-fuhrpark::empty icon="key" title="API-Token fehlt">
+                <p>Um den KI-Chat zu nutzen, hinterlegen Sie einen OpenWebUI API-Token in Ihren Einstellungen.</p>
+                <div class="mt-4">
+                    <flux:button variant="primary" href="{{ route('settings.all') }}">
+                        Zu den Einstellungen
+                    </flux:button>
+                </div>
+            </x-intranet-app-fuhrpark::empty>
         @endif
     </x-intranet-app-fuhrpark::fuhrpark-layout>
 </div>

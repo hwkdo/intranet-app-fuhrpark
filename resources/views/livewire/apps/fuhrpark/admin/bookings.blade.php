@@ -29,6 +29,12 @@ $confirmCancel = function (): void {
 ?>
 
 <div>
+    @if ($this->bookings->isEmpty())
+        <x-intranet-app-fuhrpark::empty icon="calendar" title="Keine Buchungen">
+            Es liegen keine Buchungen vor.
+        </x-intranet-app-fuhrpark::empty>
+    @else
+    <x-intranet-app-fuhrpark::section icon="calendar" title="Buchungen" description="Die letzten 200 Buchungen">
     <flux:table>
         <flux:table.columns>
             <flux:table.column>ID</flux:table.column>
@@ -56,10 +62,18 @@ $confirmCancel = function (): void {
             @endforeach
         </flux:table.rows>
     </flux:table>
+    </x-intranet-app-fuhrpark::section>
+    @endif
 
     <flux:modal wire:model="showCancelModal" class="md:w-lg">
-        <flux:heading size="lg">Buchung löschen</flux:heading>
-        <flux:textarea wire:model="cancelReason" label="Begründung (optional)" class="mt-4" />
-        <flux:button class="mt-4" variant="danger" wire:click="confirmCancel">Löschen</flux:button>
+        <flux:heading size="lg" class="text-[#073070] dark:text-white">Buchung löschen</flux:heading>
+        <div class="mt-2">
+            <x-intranet-app-fuhrpark::row label="Begründung" description="Optional" wide>
+                <flux:textarea wire:model="cancelReason" />
+            </x-intranet-app-fuhrpark::row>
+        </div>
+        <div class="mt-4 flex justify-end">
+            <flux:button variant="danger" wire:click="confirmCancel">Löschen</flux:button>
+        </div>
     </flux:modal>
 </div>

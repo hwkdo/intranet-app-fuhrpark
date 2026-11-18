@@ -1,23 +1,30 @@
-    <flux:card class="mb-6">
-        <flux:field class="max-w-md">
-            <flux:label>Fahrzeugstandort</flux:label>
-            <flux:select
-                wire:model.live="deskStandortId"
-                variant="listbox"
-                searchable
-                placeholder="Fahrzeugstandort wählen…"
-            >
-                @foreach ($this->deskVehicleStandorte as $standort)
-                    <flux:select.option value="{{ $standort->id }}">{{ $standort->name }}</flux:select.option>
-                @endforeach
-            </flux:select>
-        </flux:field>
-    </flux:card>
+    <x-intranet-app-fuhrpark::section icon="map-pin" title="Fahrzeugstandort" description="Ausgabe und Rückgabe für den gewählten Standort">
+        <div class="divide-y divide-[#d0e3f9] px-5 dark:divide-white/10">
+            <x-intranet-app-fuhrpark::row label="Standort" wide>
+                <flux:select
+                    wire:model.live="deskStandortId"
+                    variant="listbox"
+                    searchable
+                    placeholder="Fahrzeugstandort wählen…"
+                >
+                    @foreach ($this->deskVehicleStandorte as $standort)
+                        <flux:select.option value="{{ $standort->id }}">{{ $standort->name }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+            </x-intranet-app-fuhrpark::row>
+        </div>
+    </x-intranet-app-fuhrpark::section>
 
-    <div class="grid gap-6 lg:grid-cols-2">
-        <flux:card>
-            <flux:heading size="lg">Erwartete Abholungen</flux:heading>
-            <flux:table class="mt-4">
+    <div class="grid gap-4 lg:grid-cols-2">
+        <x-intranet-app-fuhrpark::section icon="arrow-right-start-on-rectangle" title="Erwartete Abholungen" description="Heute zur Ausgabe vorgesehen">
+            @if ($this->expectedHandouts->isEmpty())
+                <div class="p-5">
+                    <x-intranet-app-fuhrpark::empty icon="clipboard-document-list" title="Keine Abholungen">
+                        Für heute sind keine Ausgaben vorgemerkt.
+                    </x-intranet-app-fuhrpark::empty>
+                </div>
+            @else
+            <flux:table>
                 <flux:table.columns>
                     <flux:table.column>Fahrzeug</flux:table.column>
                     <flux:table.column>Fahrer</flux:table.column>
@@ -37,29 +44,27 @@
                     @endforeach
                 </flux:table.rows>
             </flux:table>
-        </flux:card>
+            @endif
+        </x-intranet-app-fuhrpark::section>
 
-        <flux:card>
-            <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                <flux:heading size="lg">
-                    {{ $showAllVehiclesOnRoad ? 'Fahrzeuge unterwegs' : 'Erwartete Rückgaben' }}
-                </flux:heading>
+        <x-intranet-app-fuhrpark::section
+            icon="arrow-path"
+            :title="$showAllVehiclesOnRoad ? 'Fahrzeuge unterwegs' : 'Erwartete Rückgaben'"
+            description="Rückgaben am gewählten Standort"
+        >
+            <x-slot:actions>
+                <x-intranet-app-fuhrpark::pill wire:click="$set('showAllVehiclesOnRoad', false)" :active="! $showAllVehiclesOnRoad">Nur erwartete</x-intranet-app-fuhrpark::pill>
+                <x-intranet-app-fuhrpark::pill wire:click="$set('showAllVehiclesOnRoad', true)" :active="$showAllVehiclesOnRoad">Alle Fahrzeuge</x-intranet-app-fuhrpark::pill>
+            </x-slot:actions>
 
-                <flux:field class="shrink-0">
-                    <flux:label>Anzeigemodus</flux:label>
-                    <div class="flex items-center gap-3">
-                        <flux:text class="text-sm {{ ! $showAllVehiclesOnRoad ? 'font-medium text-zinc-900 dark:text-white' : 'text-zinc-500' }}">
-                            Nur Erwartete Fahrzeuge
-                        </flux:text>
-                        <flux:switch wire:model.live="showAllVehiclesOnRoad" />
-                        <flux:text class="text-sm {{ $showAllVehiclesOnRoad ? 'font-medium text-zinc-900 dark:text-white' : 'text-zinc-500' }}">
-                            Alle Fahrzeuge
-                        </flux:text>
-                    </div>
-                </flux:field>
-            </div>
-
-            <flux:table class="mt-4">
+            @if ($this->expectedReturns->isEmpty())
+                <div class="p-5">
+                    <x-intranet-app-fuhrpark::empty icon="arrow-path" :title="$showAllVehiclesOnRoad ? 'Keine Fahrzeuge unterwegs' : 'Keine Rückgaben'">
+                        {{ $showAllVehiclesOnRoad ? 'Aktuell ist kein Fahrzeug unterwegs.' : 'Für heute werden keine Rückgaben erwartet.' }}
+                    </x-intranet-app-fuhrpark::empty>
+                </div>
+            @else
+            <flux:table>
                 <flux:table.columns>
                     <flux:table.column>Fahrzeug</flux:table.column>
                     <flux:table.column>Fahrer</flux:table.column>
@@ -69,7 +74,7 @@
                     <flux:table.column></flux:table.column>
                 </flux:table.columns>
                 <flux:table.rows>
-                    @forelse($this->expectedReturns as $booking)
+                    @foreach($this->expectedReturns as $booking)
                         <flux:table.row>
                             <flux:table.cell>{{ $booking->vehicle->license_plate }}</flux:table.cell>
                             <flux:table.cell>{{ $booking->driver->name ?? '-' }}</flux:table.cell>
@@ -80,68 +85,51 @@
                                 <flux:button size="sm" wire:click="openReturn({{ $booking->id }})">Rückgabe</flux:button>
                             </flux:table.cell>
                         </flux:table.row>
-                    @empty
-                        <flux:table.row>
-                            <flux:table.cell colspan="{{ $showAllVehiclesOnRoad ? 4 : 3 }}" class="text-zinc-500">
-                                {{ $showAllVehiclesOnRoad ? 'Keine Fahrzeuge unterwegs.' : 'Keine Rückgaben für heute erwartet.' }}
-                            </flux:table.cell>
-                        </flux:table.row>
-                    @endforelse
+                    @endforeach
                 </flux:table.rows>
             </flux:table>
-        </flux:card>
+            @endif
+        </x-intranet-app-fuhrpark::section>
     </div>
 
     <flux:modal wire:model="showHandoutModal" class="md:w-xl">
-        <flux:heading size="lg">Fahrzeug ausgeben</flux:heading>
+        <flux:heading size="lg" class="text-[#073070] dark:text-white">Fahrzeug ausgeben</flux:heading>
         @if($showHandoutModal && $this->selectedBooking)
-            <flux:text class="mt-2">{{ $this->selectedBooking->vehicle->license_plate }}</flux:text>
+            <p class="mt-1 text-sm text-slate-600 dark:text-white/70">{{ $this->selectedBooking->vehicle->license_plate }}</p>
 
             @if ($this->handoutBlockedByPredecessor && $this->handoutPredecessor)
-                <flux:callout variant="warning" icon="exclamation-triangle" class="mt-4">
-                    Diese Buchung kann nicht ausgegeben werden, da die Vorgängerbuchung noch nicht zurückgegeben wurde.
-                </flux:callout>
+                <div class="mt-4">
+                    <x-intranet-app-fuhrpark::note icon="exclamation-triangle" title="Ausgabe blockiert">
+                        Diese Buchung kann nicht ausgegeben werden, da die Vorgängerbuchung noch nicht zurückgegeben wurde.
+                    </x-intranet-app-fuhrpark::note>
+                </div>
 
-                <div class="mt-4 space-y-3 rounded-lg border border-zinc-200 p-4 dark:border-zinc-700">
-                    <flux:heading size="sm">Vorgängerbuchung</flux:heading>
-
-                    <dl class="grid gap-2 text-sm sm:grid-cols-2">
-                        <div>
-                            <dt class="text-zinc-500">Kennzeichen</dt>
-                            <dd class="font-medium">{{ $this->handoutPredecessor->vehicle->license_plate }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-zinc-500">Fahrer</dt>
-                            <dd class="font-medium">{{ $this->handoutPredecessor->driver->name ?? '–' }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-zinc-500">Zeitraum</dt>
-                            <dd class="font-medium">
-                                {{ $this->handoutPredecessor->starts_at->format('d.m.Y H:i') }}
-                                –
-                                {{ $this->handoutPredecessor->ends_at->format('d.m.Y H:i') }}
-                            </dd>
-                        </div>
-                        <div>
-                            <dt class="text-zinc-500">Status</dt>
-                            <dd class="font-medium">{{ $this->handoutPredecessorStatus?->label() ?? '–' }}</dd>
-                        </div>
-                    </dl>
+                <div class="mt-4 divide-y divide-[#d0e3f9] dark:divide-white/10">
+                    <p class="py-3 text-sm font-semibold text-[#073070] dark:text-white">Vorgängerbuchung</p>
+                    <x-intranet-app-fuhrpark::row label="Kennzeichen">{{ $this->handoutPredecessor->vehicle->license_plate }}</x-intranet-app-fuhrpark::row>
+                    <x-intranet-app-fuhrpark::row label="Fahrer">{{ $this->handoutPredecessor->driver->name ?? '–' }}</x-intranet-app-fuhrpark::row>
+                    <x-intranet-app-fuhrpark::row label="Zeitraum">
+                        {{ $this->handoutPredecessor->starts_at->format('d.m.Y H:i') }}
+                        –
+                        {{ $this->handoutPredecessor->ends_at->format('d.m.Y H:i') }}
+                    </x-intranet-app-fuhrpark::row>
+                    <x-intranet-app-fuhrpark::row label="Status">{{ $this->handoutPredecessorStatus?->label() ?? '–' }}</x-intranet-app-fuhrpark::row>
                 </div>
             @else
-                <flux:field class="mt-4">
-                    <flux:label>Fahrer</flux:label>
-                    <flux:select
-                        wire:model.live="handoutDriverId"
-                        variant="listbox"
-                        searchable
-                        placeholder="Fahrer auswählen…"
-                    >
-                        @foreach ($this->handoutDrivers as $user)
-                            <flux:select.option value="{{ $user->id }}">{{ $user->name }}</flux:select.option>
-                        @endforeach
-                    </flux:select>
-                </flux:field>
+                <div class="mt-2 divide-y divide-[#d0e3f9] dark:divide-white/10">
+                    <x-intranet-app-fuhrpark::row label="Fahrer" wide>
+                        <flux:select
+                            wire:model.live="handoutDriverId"
+                            variant="listbox"
+                            searchable
+                            placeholder="Fahrer auswählen…"
+                        >
+                            @foreach ($this->handoutDrivers as $user)
+                                <flux:select.option value="{{ $user->id }}">{{ $user->name }}</flux:select.option>
+                            @endforeach
+                        </flux:select>
+                    </x-intranet-app-fuhrpark::row>
+                </div>
 
                 <div class="mt-4" wire:key="handout-signopad-{{ $handoutDriverId }}">
                     <livewire:signopad.signpad
@@ -153,13 +141,15 @@
                 </div>
 
                 @if ($signatureData)
-                    <flux:callout variant="success" icon="check-circle" class="mt-4">
-                        Unterschrift erfasst. Sie können die Ausgabe jetzt bestätigen.
-                    </flux:callout>
+                    <div class="mt-4">
+                        <x-intranet-app-fuhrpark::note icon="check-circle" title="Unterschrift erfasst">
+                            Sie können die Ausgabe jetzt bestätigen.
+                        </x-intranet-app-fuhrpark::note>
+                    </div>
                 @else
-                    <flux:text class="mt-4 text-zinc-500">
+                    <p class="mt-4 text-sm text-slate-600 dark:text-white/70">
                         Bitte zuerst die Unterschrift am Signopad erfassen.
-                    </flux:text>
+                    </p>
                 @endif
 
                 <flux:button
@@ -175,17 +165,31 @@
     </flux:modal>
 
     <flux:modal wire:model="showReturnModal" class="md:w-lg">
-        <flux:heading size="lg">Fahrzeug zurücknehmen</flux:heading>
+        <flux:heading size="lg" class="text-[#073070] dark:text-white">Fahrzeug zurücknehmen</flux:heading>
         @if ($showReturnModal && $this->selectedBooking)
-        <div class="mt-4 space-y-4">
-            <flux:input wire:model="returnKmEnd" type="number" label="KM Ende" />
-            <flux:checkbox wire:model="returnChecklist.key" label="Schlüssel" />
-            <flux:checkbox wire:model="returnChecklist.license" label="Führerschein" />
-            <flux:checkbox wire:model="returnChecklist.fuel_card" label="Tankkarte" />
-            <flux:checkbox wire:model="returnHasDamage" label="Schaden" />
+        <div class="mt-2 divide-y divide-[#d0e3f9] dark:divide-white/10">
+            <x-intranet-app-fuhrpark::row label="KM Ende">
+                <flux:input wire:model="returnKmEnd" type="number" />
+            </x-intranet-app-fuhrpark::row>
+            <x-intranet-app-fuhrpark::row label="Schlüssel">
+                <flux:checkbox wire:model="returnChecklist.key" />
+            </x-intranet-app-fuhrpark::row>
+            <x-intranet-app-fuhrpark::row label="Führerschein">
+                <flux:checkbox wire:model="returnChecklist.license" />
+            </x-intranet-app-fuhrpark::row>
+            <x-intranet-app-fuhrpark::row label="Tankkarte">
+                <flux:checkbox wire:model="returnChecklist.fuel_card" />
+            </x-intranet-app-fuhrpark::row>
+            <x-intranet-app-fuhrpark::row label="Schaden">
+                <flux:checkbox wire:model="returnHasDamage" />
+            </x-intranet-app-fuhrpark::row>
             @if($returnHasDamage)
-                <flux:textarea wire:model="returnDamageNote" label="Schadensbeschreibung" />
+                <x-intranet-app-fuhrpark::row label="Schadensbeschreibung" wide>
+                    <flux:textarea wire:model="returnDamageNote" />
+                </x-intranet-app-fuhrpark::row>
             @endif
+        </div>
+        <div class="mt-4 space-y-4">
 
             <div wire:key="return-signopad-{{ $selectedBookingId }}">
                 <livewire:signopad.signpad
@@ -197,13 +201,13 @@
             </div>
 
             @if ($returnSignatureData)
-                <flux:callout variant="success" icon="check-circle">
-                    Unterschrift erfasst. Sie können die Rückgabe jetzt bestätigen.
-                </flux:callout>
+                <x-intranet-app-fuhrpark::note icon="check-circle" title="Unterschrift erfasst">
+                    Sie können die Rückgabe jetzt bestätigen.
+                </x-intranet-app-fuhrpark::note>
             @else
-                <flux:text class="text-zinc-500">
+                <p class="text-sm text-slate-600 dark:text-white/70">
                     Bitte zuerst die Unterschrift am Signopad erfassen.
-                </flux:text>
+                </p>
             @endif
 
             <flux:button
