@@ -58,6 +58,17 @@ function fuhrparkUpcomingWidgetBooking(
     ]);
 }
 
+test('kommende buchungen hören auf buchungsänderungen', function (): void {
+    $user = fuhrparkUpcomingWidgetUser();
+
+    $listeners = Livewire::actingAs($user)
+        ->test('intranet-app-fuhrpark::apps.fuhrpark.widgets.kommende-buchungen')
+        ->instance()
+        ->getListeners();
+
+    expect($listeners)->toHaveKey('echo-private:fuhrpark-channel,.buchung-changed');
+});
+
 test('fuhrpark stellt das kommende-buchungen widget bereit', function (): void {
     expect(IntranetAppFuhrpark::dashboardWidgetProviders())->toContain(FuhrparkDashboardWidgetProvider::class);
 

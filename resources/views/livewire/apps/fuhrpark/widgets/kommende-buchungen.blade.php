@@ -48,6 +48,27 @@ new class extends Component
     }
 
     /**
+     * @return array<string, string>
+     */
+    public function getListeners(): array
+    {
+        $user = auth()->user();
+
+        if ($user === null || ! $user->can('see-app-fuhrpark')) {
+            return [];
+        }
+
+        return [
+            'echo-private:fuhrpark-channel,.buchung-changed' => 'refreshFromBroadcast',
+        ];
+    }
+
+    public function refreshFromBroadcast(): void
+    {
+        unset($this->bookings, $this->hasMore, $this->totalCount);
+    }
+
+    /**
      * @return Builder<Booking>
      */
     private function upcomingBookingsQuery(): Builder
