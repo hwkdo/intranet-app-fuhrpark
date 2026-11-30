@@ -101,6 +101,7 @@ class IntranetAppFuhrpark implements IntranetAppInterface, ProvidesBackgroundAct
                 appIdentifier: self::identifier(),
                 appName: self::app_name(),
                 mandatory: true,
+                requiredChannels: ['mail'],
             ),
             new NotificationTypeDefinition(
                 key: 'fuhrpark.booking_cancelled_admin',
@@ -116,6 +117,7 @@ class IntranetAppFuhrpark implements IntranetAppInterface, ProvidesBackgroundAct
                 appIdentifier: self::identifier(),
                 appName: self::app_name(),
                 mandatory: true,
+                requiredChannels: ['mail'],
             ),
             new NotificationTypeDefinition(
                 key: 'fuhrpark.project_trip',
