@@ -26,10 +26,14 @@ class VehicleDamageReportedNotification extends IntranetNotification
 
     public function toMail(object $notifiable): MailMessage
     {
+        $plate = $this->licensePlate();
+
         return (new MailMessage)
             ->subject('Fuhrpark | Fahrzeugschaden gemeldet')
             ->line('Es wurde ein Fahrzeugschaden gemeldet.')
-            ->line('Gemeldet von: '.($this->reporter->name ?? 'Unbekannt'))
+            ->line('**Fahrzeug:** '.$plate)
+            ->line('**Buchung:** #'.$this->booking->id)
+            ->line('**Gemeldet von:** '.($this->reporter->name ?? 'Unbekannt'))
             ->action('Fuhrpark öffnen', route('apps.fuhrpark.index'));
     }
 
@@ -40,9 +44,18 @@ class VehicleDamageReportedNotification extends IntranetNotification
     {
         return $this->inboxPayload(
             title: 'Fahrzeugschaden gemeldet',
-            body: 'Gemeldet von: '.($this->reporter->name ?? 'Unbekannt'),
+            body: $this->licensePlate().', gemeldet von '.($this->reporter->name ?? 'Unbekannt'),
             url: route('apps.fuhrpark.index'),
             appIdentifier: IntranetAppFuhrpark::identifier(),
         );
+    }
+
+    private function licensePlate(): string
+    {
+        $this->booking->loadMissing('vehicle');
+
+        $plate = trim((string) ($this->booking->vehicle?->license_plate ?? ''));
+
+        return $plate !== '' ? $plate : 'unbekannt';
     }
 }

@@ -30,8 +30,10 @@ class ProjectTripChangedNotification extends IntranetNotification
         return (new MailMessage)
             ->subject('Fuhrpark | Projektfahrt geändert')
             ->line('Eine Projektfahrt wurde geändert.')
-            ->line('Projekt: '.($this->project?->name ?? 'Unbekannt'))
-            ->line('Vorherige km: '.$this->oldKm)
+            ->line('**Fahrer:** '.$this->driverName())
+            ->line('**Projekt:** '.($this->project?->name ?? '–'))
+            ->line('**Kilometer Projekt:** '.$this->oldKm.' → '.$this->projectKilometers())
+            ->line('**Route:** '.$this->route())
             ->action('Fuhrpark öffnen', route('apps.fuhrpark.index'));
     }
 
@@ -42,9 +44,32 @@ class ProjectTripChangedNotification extends IntranetNotification
     {
         return $this->inboxPayload(
             title: 'Projektfahrt geändert',
-            body: 'Projekt: '.($this->project?->name ?? 'Unbekannt'),
+            body: ($this->project?->name ?? 'Projekt').' · '.$this->oldKm.' → '.$this->projectKilometers().' km',
             url: route('apps.fuhrpark.index'),
             appIdentifier: IntranetAppFuhrpark::identifier(),
         );
+    }
+
+    private function driverName(): string
+    {
+        $this->entry->loadMissing('user');
+
+        $name = trim((string) ($this->entry->user?->name ?? ''));
+
+        return $name !== '' ? $name : '–';
+    }
+
+    private function projectKilometers(): string
+    {
+        $kilometers = $this->entry->km_project;
+
+        return $kilometers === null || $kilometers === '' ? '–' : (string) $kilometers;
+    }
+
+    private function route(): string
+    {
+        $route = trim((string) ($this->entry->route ?? ''));
+
+        return $route !== '' ? $route : '–';
     }
 }

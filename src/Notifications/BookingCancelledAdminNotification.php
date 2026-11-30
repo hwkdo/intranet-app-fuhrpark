@@ -27,11 +27,19 @@ class BookingCancelledAdminNotification extends IntranetNotification
 
     public function toMail(object $notifiable): MailMessage
     {
+        $this->booking->loadMissing(['vehicle', 'driver']);
+
+        $start = $this->booking->starts_at?->format('d.m.Y H:i') ?? '–';
+        $end = $this->booking->ends_at?->format('d.m.Y H:i') ?? '–';
+
         return (new MailMessage)
-            ->subject('Fuhrpark | Buchung mit Begründung gelöscht')
-            ->line('Eine Buchung wurde mit Begründung gelöscht.')
-            ->line('Grund: '.$this->reason)
-            ->line('Gelöscht von: '.($this->cancelledBy->name ?? 'Unbekannt'))
+            ->subject('Fuhrpark | Nicht angetretene Fahrt – Buchung gelöscht')
+            ->line('Ein Fahrer hat eine überfällige Buchung gelöscht. Das Fahrzeug war dadurch unnötig blockiert.')
+            ->line('**Fahrzeug:** '.$this->licensePlate())
+            ->line('**Fahrer:** '.($this->booking->driver?->name ?? '–'))
+            ->line('**Geplanter Zeitraum:** '.$start.' – '.$end)
+            ->line('**Begründung:** '.$this->reason)
+            ->line('**Gelöscht von:** '.($this->cancelledBy->name ?? '–'))
             ->action('Fuhrpark öffnen', route('apps.fuhrpark.index'));
     }
 
@@ -41,10 +49,19 @@ class BookingCancelledAdminNotification extends IntranetNotification
     public function toArray(object $notifiable): array
     {
         return $this->inboxPayload(
-            title: 'Fuhrpark-Buchung storniert (Admin)',
-            body: $this->reason,
+            title: 'Nicht angetretene Fahrt gelöscht',
+            body: $this->licensePlate().': '.$this->reason,
             url: route('apps.fuhrpark.index'),
             appIdentifier: IntranetAppFuhrpark::identifier(),
         );
+    }
+
+    private function licensePlate(): string
+    {
+        $this->booking->loadMissing('vehicle');
+
+        $plate = trim((string) ($this->booking->vehicle?->license_plate ?? ''));
+
+        return $plate !== '' ? $plate : 'unbekannt';
     }
 }
