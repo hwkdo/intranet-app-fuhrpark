@@ -455,7 +455,7 @@
                     height: 'auto',
                     hiddenDays: [0, 6],
                     fixedWeekCount: false,
-                    dayMaxEventRows: 3,
+                    dayMaxEvents: 8,
                     eventDisplay: 'block',
                     displayEventTime: true,
                     eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
