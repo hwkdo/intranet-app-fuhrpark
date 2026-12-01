@@ -165,6 +165,18 @@ class IntranetAppFuhrpark implements IntranetAppInterface, ProvidesBackgroundAct
                 subtitle: self::app_name(),
                 sort: 110,
             ),
+            new SearchActionDefinition(
+                key: 'fuhrpark.fuehrerscheine',
+                title: 'Führerscheine',
+                keywords: ['führerscheine', 'führerschein', 'fuehrerscheine', 'fuehrerschein', 'führerscheinkontrolle'],
+                routeName: 'apps.fuhrpark.fuehrerscheine',
+                appIdentifier: self::identifier(),
+                appName: self::app_name(),
+                icon: 'identification',
+                permission: 'fuhrpark.manage-driver-licenses',
+                subtitle: self::app_name(),
+                sort: 120,
+            ),
         ];
     }
 
