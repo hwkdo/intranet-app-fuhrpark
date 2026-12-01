@@ -187,6 +187,33 @@ test('desk passes selected handout driver to handout service', function (): void
         ->and($handout->signature_data)->toBe(['data' => 'base64-signature']);
 });
 
+test('desk shows a handed out vehicle in expected returns on the same request', function (): void {
+    Carbon::setTestNow(Carbon::today()->setTime(10, 0));
+
+    $driver = User::factory()->create(['active' => true, 'vorname' => 'Sofort', 'nachname' => 'Rückgabe']);
+    $vehicle = fuhrparkDeskVehicle();
+
+    $booking = Booking::factory()->create([
+        'vehicle_id' => $vehicle->id,
+        'driver_id' => $driver->id,
+        'starts_at' => now()->setTime(8, 0),
+        'ends_at' => now()->setTime(18, 0),
+    ]);
+
+    Livewire::actingAs(fuhrparkDeskOperator())
+        ->test('apps.fuhrpark.desk')
+        ->assertSeeHtml('openHandout('.$booking->id.')')
+        ->assertDontSeeHtml('openReturn('.$booking->id.')')
+        ->call('openHandout', $booking->id)
+        ->set('signatureData', 'base64-signature')
+        ->call('confirmHandout')
+        ->assertHasNoErrors()
+        ->assertSet('showHandoutModal', false)
+        ->assertDontSeeHtml('openHandout('.$booking->id.')')
+        ->assertSeeHtml('openReturn('.$booking->id.')')
+        ->assertSee($vehicle->license_plate);
+});
+
 test('desk lists multi-day bookings for handout after the start day', function (): void {
     Carbon::setTestNow(Carbon::today()->setTime(10, 0));
 

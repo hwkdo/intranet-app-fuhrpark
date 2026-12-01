@@ -17,34 +17,36 @@
 
     <div class="grid gap-4 lg:grid-cols-2">
         <x-intranet-app-fuhrpark::section icon="arrow-right-start-on-rectangle" title="Erwartete Abholungen" description="Heute zur Ausgabe vorgesehen">
-            @if ($this->expectedHandouts->isEmpty())
-                <div class="p-5">
-                    <x-intranet-app-fuhrpark::empty icon="clipboard-document-list" title="Keine Abholungen">
-                        Für heute sind keine Ausgaben vorgemerkt.
-                    </x-intranet-app-fuhrpark::empty>
-                </div>
-            @else
-            <flux:table>
-                <flux:table.columns>
-                    <flux:table.column>Fahrzeug</flux:table.column>
-                    <flux:table.column>Fahrer</flux:table.column>
-                    <flux:table.column>Zeit</flux:table.column>
-                    <flux:table.column></flux:table.column>
-                </flux:table.columns>
-                <flux:table.rows>
-                    @foreach($this->expectedHandouts as $booking)
-                        <flux:table.row>
-                            <flux:table.cell>{{ $booking->vehicle->license_plate }}</flux:table.cell>
-                            <flux:table.cell>{{ $booking->driver->name ?? '-' }}</flux:table.cell>
-                            <flux:table.cell>{{ $booking->starts_at->format('H:i') }}</flux:table.cell>
-                            <flux:table.cell>
-                                <flux:button size="sm" wire:click="openHandout({{ $booking->id }})">Ausgeben</flux:button>
-                            </flux:table.cell>
-                        </flux:table.row>
-                    @endforeach
-                </flux:table.rows>
-            </flux:table>
-            @endif
+            <div wire:key="desk-handouts-{{ $this->expectedHandouts->pluck('id')->join('-') }}" wire:replace>
+                @if ($this->expectedHandouts->isEmpty())
+                    <div class="p-5">
+                        <x-intranet-app-fuhrpark::empty icon="clipboard-document-list" title="Keine Abholungen">
+                            Für heute sind keine Ausgaben vorgemerkt.
+                        </x-intranet-app-fuhrpark::empty>
+                    </div>
+                @else
+                <flux:table>
+                    <flux:table.columns>
+                        <flux:table.column>Fahrzeug</flux:table.column>
+                        <flux:table.column>Fahrer</flux:table.column>
+                        <flux:table.column>Zeit</flux:table.column>
+                        <flux:table.column></flux:table.column>
+                    </flux:table.columns>
+                    <flux:table.rows>
+                        @foreach($this->expectedHandouts as $booking)
+                            <flux:table.row :key="'handout-'.$booking->id">
+                                <flux:table.cell>{{ $booking->vehicle->license_plate }}</flux:table.cell>
+                                <flux:table.cell>{{ $booking->driver->name ?? '-' }}</flux:table.cell>
+                                <flux:table.cell>{{ $booking->starts_at->format('H:i') }}</flux:table.cell>
+                                <flux:table.cell>
+                                    <flux:button size="sm" wire:click="openHandout({{ $booking->id }})">Ausgeben</flux:button>
+                                </flux:table.cell>
+                            </flux:table.row>
+                        @endforeach
+                    </flux:table.rows>
+                </flux:table>
+                @endif
+            </div>
         </x-intranet-app-fuhrpark::section>
 
         <x-intranet-app-fuhrpark::section
@@ -57,38 +59,40 @@
                 <x-intranet-app-fuhrpark::pill wire:click="$set('showAllVehiclesOnRoad', true)" :active="$showAllVehiclesOnRoad">Alle Fahrzeuge</x-intranet-app-fuhrpark::pill>
             </x-slot:actions>
 
-            @if ($this->expectedReturns->isEmpty())
-                <div class="p-5">
-                    <x-intranet-app-fuhrpark::empty icon="arrow-path" :title="$showAllVehiclesOnRoad ? 'Keine Fahrzeuge unterwegs' : 'Keine Rückgaben'">
-                        {{ $showAllVehiclesOnRoad ? 'Aktuell ist kein Fahrzeug unterwegs.' : 'Für heute werden keine Rückgaben erwartet.' }}
-                    </x-intranet-app-fuhrpark::empty>
-                </div>
-            @else
-            <flux:table>
-                <flux:table.columns>
-                    <flux:table.column>Fahrzeug</flux:table.column>
-                    <flux:table.column>Fahrer</flux:table.column>
-                    @if ($showAllVehiclesOnRoad)
-                        <flux:table.column>Rückgabe erwartet</flux:table.column>
-                    @endif
-                    <flux:table.column></flux:table.column>
-                </flux:table.columns>
-                <flux:table.rows>
-                    @foreach($this->expectedReturns as $booking)
-                        <flux:table.row>
-                            <flux:table.cell>{{ $booking->vehicle->license_plate }}</flux:table.cell>
-                            <flux:table.cell>{{ $booking->driver->name ?? '-' }}</flux:table.cell>
-                            @if ($showAllVehiclesOnRoad)
-                                <flux:table.cell>{{ $booking->ends_at->format('d.m.Y H:i') }}</flux:table.cell>
-                            @endif
-                            <flux:table.cell>
-                                <flux:button size="sm" wire:click="openReturn({{ $booking->id }})">Rückgabe</flux:button>
-                            </flux:table.cell>
-                        </flux:table.row>
-                    @endforeach
-                </flux:table.rows>
-            </flux:table>
-            @endif
+            <div wire:key="desk-returns-{{ $showAllVehiclesOnRoad ? 'all' : 'today' }}-{{ $this->expectedReturns->pluck('id')->join('-') }}" wire:replace>
+                @if ($this->expectedReturns->isEmpty())
+                    <div class="p-5">
+                        <x-intranet-app-fuhrpark::empty icon="arrow-path" :title="$showAllVehiclesOnRoad ? 'Keine Fahrzeuge unterwegs' : 'Keine Rückgaben'">
+                            {{ $showAllVehiclesOnRoad ? 'Aktuell ist kein Fahrzeug unterwegs.' : 'Für heute werden keine Rückgaben erwartet.' }}
+                        </x-intranet-app-fuhrpark::empty>
+                    </div>
+                @else
+                <flux:table>
+                    <flux:table.columns>
+                        <flux:table.column>Fahrzeug</flux:table.column>
+                        <flux:table.column>Fahrer</flux:table.column>
+                        @if ($showAllVehiclesOnRoad)
+                            <flux:table.column>Rückgabe erwartet</flux:table.column>
+                        @endif
+                        <flux:table.column></flux:table.column>
+                    </flux:table.columns>
+                    <flux:table.rows>
+                        @foreach($this->expectedReturns as $booking)
+                            <flux:table.row :key="'return-'.$booking->id">
+                                <flux:table.cell>{{ $booking->vehicle->license_plate }}</flux:table.cell>
+                                <flux:table.cell>{{ $booking->driver->name ?? '-' }}</flux:table.cell>
+                                @if ($showAllVehiclesOnRoad)
+                                    <flux:table.cell>{{ $booking->ends_at->format('d.m.Y H:i') }}</flux:table.cell>
+                                @endif
+                                <flux:table.cell>
+                                    <flux:button size="sm" wire:click="openReturn({{ $booking->id }})">Rückgabe</flux:button>
+                                </flux:table.cell>
+                            </flux:table.row>
+                        @endforeach
+                    </flux:table.rows>
+                </flux:table>
+                @endif
+            </div>
         </x-intranet-app-fuhrpark::section>
     </div>
 

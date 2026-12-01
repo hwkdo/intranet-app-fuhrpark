@@ -181,6 +181,7 @@ $confirmHandout = function (): void {
 
     $this->showHandoutModal = false;
     $this->signatureData = null;
+    unset($this->expectedHandouts, $this->expectedReturns, $this->selectedBooking);
 };
 
 $confirmReturn = function (): void {
@@ -213,6 +214,7 @@ $confirmReturn = function (): void {
 
     $this->showReturnModal = false;
     $this->returnSignatureData = null;
+    unset($this->expectedHandouts, $this->expectedReturns, $this->selectedBooking);
 };
 
 on(['signature-confirmed' => function (string $img_src, string $base64, array $checkboxes) {
