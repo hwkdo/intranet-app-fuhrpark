@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Hwkdo\IntranetAppFuhrpark\Policies;
 
-use Hwkdo\IntranetAppFuhrpark\Enums\BookingStatus;
 use Hwkdo\IntranetAppFuhrpark\Models\Booking;
 use Hwkdo\IntranetAppFuhrpark\Services\BookingStatusResolver;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -24,17 +23,15 @@ class BookingPolicy
 
     public function update(Authenticatable $user, Booking $booking): bool
     {
+        if (! $this->statusResolver->canBeRescheduled($booking)) {
+            return false;
+        }
+
         if ($user->can('manage-app-fuhrpark')) {
             return true;
         }
 
-        if (! $this->isInvolved($user, $booking)) {
-            return false;
-        }
-
-        $status = $this->statusResolver->resolve($booking);
-
-        return in_array($status, [BookingStatus::Reserved, BookingStatus::HandedOut], true);
+        return $this->isInvolved($user, $booking);
     }
 
     public function cancel(Authenticatable $user, Booking $booking): bool

@@ -13,6 +13,7 @@ use Hwkdo\IntranetAppFuhrpark\Models\Booking;
 use Hwkdo\IntranetAppFuhrpark\Services\BookingAvailabilityService;
 use Hwkdo\IntranetAppFuhrpark\Services\BookingDemandEventService;
 use Hwkdo\IntranetAppFuhrpark\Services\BookingService;
+use Hwkdo\IntranetAppFuhrpark\Services\BookingStatusResolver;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -54,6 +55,10 @@ class BookingReschedule extends Component
         $booking = Booking::query()
             ->with(['vehicle.category', 'handout.returnRecord', 'logbookEntry'])
             ->findOrFail($bookingId);
+
+        if (! app(BookingStatusResolver::class)->canBeRescheduled($booking)) {
+            abort(403);
+        }
 
         $this->authorize('update', $booking);
 

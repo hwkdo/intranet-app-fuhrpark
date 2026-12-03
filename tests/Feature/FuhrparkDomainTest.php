@@ -724,6 +724,46 @@ test('booking policy denies driver cancel for returned booking', function (): vo
     expect($policy->cancel($user, $booking->fresh(['handout.returnRecord', 'logbookEntry'])))->toBeFalse();
 });
 
+test('booking policy denies reschedule after the vehicle was returned', function (): void {
+    Permission::findOrCreate('manage-app-fuhrpark', 'web');
+
+    $admin = User::factory()->create();
+    $admin->givePermissionTo('manage-app-fuhrpark');
+
+    $driver = User::factory()->create();
+    $processor = User::factory()->create();
+    $vehicle = fuhrparkVehicle();
+    $booking = Booking::factory()->create([
+        'vehicle_id' => $vehicle->id,
+        'user_id' => $driver->id,
+        'driver_id' => $driver->id,
+        'starts_at' => now()->subHours(4),
+        'ends_at' => now()->subHour(),
+    ]);
+
+    $handout = Handout::query()->create([
+        'booking_id' => $booking->id,
+        'driver_id' => $driver->id,
+        'processed_by_user_id' => $processor->id,
+        'signature_data' => ['data' => 'signed'],
+    ]);
+
+    VehicleReturn::query()->create([
+        'handout_id' => $handout->id,
+        'driver_id' => $driver->id,
+        'processed_by_user_id' => $processor->id,
+        'km_end' => 1100,
+        'checklist' => [],
+        'has_damage' => false,
+    ]);
+
+    $fresh = $booking->fresh(['handout.returnRecord', 'logbookEntry']);
+
+    expect(app(BookingPolicy::class)->update($admin, $fresh))->toBeFalse()
+        ->and(app(BookingPolicy::class)->update($driver, $fresh))->toBeFalse()
+        ->and(app(BookingStatusResolver::class)->canBeRescheduled($fresh))->toBeFalse();
+});
+
 test('booking cancel requires reason for overdue booking', function (): void {
     $user = User::factory()->create();
     fuhrparkGrantValidLicense($user);
@@ -958,6 +998,38 @@ test('return requires signature', function (): void {
     );
 
     expect($return->signature_data)->toBe(['data' => 'return-signature']);
+});
+
+test('return rejects an end mileage below the start', function (): void {
+    $processor = User::factory()->create();
+    $driver = User::factory()->create();
+    $vehicle = fuhrparkVehicle();
+    $booking = Booking::factory()->create([
+        'vehicle_id' => $vehicle->id,
+        'driver_id' => $driver->id,
+        'starts_at' => now(),
+        'ends_at' => now()->addHours(4),
+        'km_start' => 1000,
+    ]);
+
+    $handout = Handout::query()->create([
+        'booking_id' => $booking->id,
+        'driver_id' => $driver->id,
+        'processed_by_user_id' => $processor->id,
+    ]);
+
+    expect(fn () => app(HandoutReturnService::class)->returnVehicle(
+        $handout,
+        $processor,
+        $driver->id,
+        900,
+        [],
+        false,
+        null,
+        ['data' => 'return-signature'],
+    ))->toThrow(ValidationException::class);
+
+    expect($booking->fresh()->km_end)->toBeNull();
 });
 
 test('handout requires signature', function (): void {

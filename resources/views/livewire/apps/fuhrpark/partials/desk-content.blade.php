@@ -96,7 +96,7 @@
         </x-intranet-app-fuhrpark::section>
     </div>
 
-    <flux:modal wire:model="showHandoutModal" class="md:w-xl">
+    <flux:modal wire:model="showHandoutModal" class="w-full md:max-w-5xl">
         <flux:heading size="lg" class="text-[#073070] dark:text-white">Fahrzeug ausgeben</flux:heading>
         @if($showHandoutModal && $this->selectedBooking)
             <p class="mt-1 text-sm text-slate-600 dark:text-white/70">{{ $this->selectedBooking->vehicle->license_plate }}</p>
@@ -168,13 +168,41 @@
         @endif
     </flux:modal>
 
-    <flux:modal wire:model="showReturnModal" class="md:w-lg">
+    <flux:modal wire:model="showReturnModal" class="w-full md:max-w-5xl">
         <flux:heading size="lg" class="text-[#073070] dark:text-white">Fahrzeug zurücknehmen</flux:heading>
         @if ($showReturnModal && $this->selectedBooking)
         <div class="mt-2 divide-y divide-[#d0e3f9] dark:divide-white/10">
-            <x-intranet-app-fuhrpark::row label="KM Ende">
-                <flux:input wire:model="returnKmEnd" type="number" />
+            <x-intranet-app-fuhrpark::row label="KM Anfang">
+                {{ $this->selectedBooking->km_start === null ? '–' : number_format((int) $this->selectedBooking->km_start, 0, ',', '.') }}
             </x-intranet-app-fuhrpark::row>
+            <x-intranet-app-fuhrpark::row label="KM Ende">
+                <flux:input
+                    wire:model.live.debounce.300ms="returnKmEnd"
+                    type="number"
+                    :min="$this->selectedBooking->km_start ?? 0"
+                />
+                <flux:error name="returnKmEnd" />
+            </x-intranet-app-fuhrpark::row>
+            @if ($this->returnKmDriven !== null)
+                @if ($this->returnKmDriven < 0)
+                    <x-intranet-app-fuhrpark::note class="my-4" icon="exclamation-triangle" title="Gefahrene Kilometer: {{ number_format($this->returnKmDriven, 0, ',', '.') }}">
+                        Gefahrene Kilometer dürfen nicht negativ sein.
+                    </x-intranet-app-fuhrpark::note>
+                @elseif ($this->returnKmNeedsConfirmation)
+                    <x-intranet-app-fuhrpark::note class="my-4" icon="exclamation-triangle" title="Gefahrene Kilometer: {{ number_format($this->returnKmDriven, 0, ',', '.') }}">
+                        Mehr als 200 Kilometer gefahren. Sind Sie sicher, dass diese Angaben korrekt sind?
+                    </x-intranet-app-fuhrpark::note>
+                    <div class="py-4">
+                        <flux:checkbox
+                            wire:model.live="returnKmHighConfirmed"
+                            label="Ja, es wurden {{ number_format($this->returnKmDriven, 0, ',', '.') }} Kilometer gefahren."
+                        />
+                        <flux:error name="returnKmHighConfirmed" />
+                    </div>
+                @else
+                    <x-intranet-app-fuhrpark::note class="my-4" icon="check-circle" title="Gefahrene Kilometer: {{ number_format($this->returnKmDriven, 0, ',', '.') }}" />
+                @endif
+            @endif
             <x-intranet-app-fuhrpark::row label="Schlüssel">
                 <flux:checkbox wire:model="returnChecklist.key" />
             </x-intranet-app-fuhrpark::row>
@@ -217,7 +245,7 @@
             <flux:button
                 variant="primary"
                 wire:click="confirmReturn"
-                :disabled="! $returnSignatureData"
+                :disabled="! $returnSignatureData || $this->returnKmDriven === null || $this->returnKmDriven < 0 || ($this->returnKmNeedsConfirmation && ! $returnKmHighConfirmed)"
             >
                 Rückgabe bestätigen
             </flux:button>

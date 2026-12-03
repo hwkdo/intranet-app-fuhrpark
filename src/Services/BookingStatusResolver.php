@@ -90,6 +90,18 @@ class BookingStatusResolver
         return $booking->ends_at->isSameDay(now());
     }
 
+    public function canBeRescheduled(Booking $booking): bool
+    {
+        if ($booking->purpose?->isBlocking()) {
+            return false;
+        }
+
+        return in_array($this->resolve($booking), [
+            BookingStatus::Reserved,
+            BookingStatus::HandedOut,
+        ], true);
+    }
+
     public function canBeCancelledByDriver(Booking $booking): bool
     {
         if ($booking->purpose?->isBlocking()) {

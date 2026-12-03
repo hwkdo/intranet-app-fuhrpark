@@ -73,6 +73,10 @@ test('desk opens return modal without querying user name column', function (): v
         ->call('openReturn', $booking->id)
         ->assertSet('showReturnModal', true)
         ->assertSee('Rückgabe bestätigen')
+        ->assertSeeHtml('md:max-w-5xl')
+        ->assertSee('KM Anfang')
+        ->assertSee('1.000')
+        ->assertSee('Gefahrene Kilometer: 0')
         ->assertDontSee('Fahrer auswählen');
 });
 
@@ -116,6 +120,80 @@ test('desk shows predecessor warning when handout is blocked', function (): void
         ->assertSee('Vorgänger Fahrer')
         ->assertSee($predecessorStatus->label())
         ->assertDontSee('Ausgabe bestätigen');
+});
+
+test('desk shows driven kilometers and rejects an end below the start', function (): void {
+    Carbon::setTestNow(Carbon::today()->setTime(10, 0));
+
+    $driver = User::factory()->create(['active' => true]);
+    $processor = User::factory()->create(['active' => true]);
+    $vehicle = fuhrparkDeskVehicle();
+
+    $booking = Booking::factory()->create([
+        'vehicle_id' => $vehicle->id,
+        'driver_id' => $driver->id,
+        'starts_at' => now()->setTime(8, 0),
+        'ends_at' => now()->setTime(12, 0),
+        'km_start' => 1000,
+    ]);
+
+    Handout::query()->create([
+        'booking_id' => $booking->id,
+        'driver_id' => $driver->id,
+        'processed_by_user_id' => $processor->id,
+    ]);
+
+    Livewire::actingAs(fuhrparkDeskOperator())
+        ->test('apps.fuhrpark.desk')
+        ->call('openReturn', $booking->id)
+        ->set('returnKmEnd', 1180)
+        ->assertSee('Gefahrene Kilometer: 180')
+        ->set('returnKmEnd', 900)
+        ->assertSee('nicht negativ')
+        ->set('returnSignatureData', 'return-base64-signature')
+        ->call('confirmReturn')
+        ->assertHasErrors(['returnKmEnd'])
+        ->assertSet('showReturnModal', true);
+
+    expect($booking->fresh('handout.returnRecord')->handout?->returnRecord)->toBeNull();
+});
+
+test('desk asks for confirmation when more than 200 kilometers were driven', function (): void {
+    Carbon::setTestNow(Carbon::today()->setTime(10, 0));
+
+    $driver = User::factory()->create(['active' => true]);
+    $processor = User::factory()->create(['active' => true]);
+    $vehicle = fuhrparkDeskVehicle();
+
+    $booking = Booking::factory()->create([
+        'vehicle_id' => $vehicle->id,
+        'driver_id' => $driver->id,
+        'starts_at' => now()->setTime(8, 0),
+        'ends_at' => now()->setTime(12, 0),
+        'km_start' => 1000,
+    ]);
+
+    Handout::query()->create([
+        'booking_id' => $booking->id,
+        'driver_id' => $driver->id,
+        'processed_by_user_id' => $processor->id,
+    ]);
+
+    Livewire::actingAs(fuhrparkDeskOperator())
+        ->test('apps.fuhrpark.desk')
+        ->call('openReturn', $booking->id)
+        ->set('returnKmEnd', 1300)
+        ->assertSee('Mehr als 200 Kilometer')
+        ->assertSee('Ja, es wurden 300 Kilometer gefahren.')
+        ->set('returnSignatureData', 'return-base64-signature')
+        ->call('confirmReturn')
+        ->assertHasErrors(['returnKmHighConfirmed'])
+        ->set('returnKmHighConfirmed', true)
+        ->call('confirmReturn')
+        ->assertHasNoErrors()
+        ->assertSet('showReturnModal', false);
+
+    expect($booking->fresh()->km_end)->toBe(1300);
 });
 
 test('desk confirms return with signature', function (): void {

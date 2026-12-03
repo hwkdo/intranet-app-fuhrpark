@@ -82,6 +82,15 @@ class HandoutReturnService
             ]);
         }
 
+        $booking = $handout->booking;
+        $kmStart = (int) ($booking->km_start ?? 0);
+
+        if ($kmEnd < $kmStart) {
+            throw ValidationException::withMessages([
+                'returnKmEnd' => ['Der Kilometerstand am Ende darf nicht unter dem Anfangsstand liegen.'],
+            ]);
+        }
+
         $return = VehicleReturn::query()->create([
             'handout_id' => $handout->id,
             'driver_id' => $driverId,
@@ -93,7 +102,6 @@ class HandoutReturnService
             'signature_data' => $signatureData,
         ]);
 
-        $booking = $handout->booking;
         $booking->update([
             'km_end' => $kmEnd,
             'ends_at' => min(now(), $booking->ends_at),

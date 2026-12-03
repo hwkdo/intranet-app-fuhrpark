@@ -139,6 +139,10 @@ $openReschedule = function (int $bookingId): void {
         ->where('driver_id', Auth::id())
         ->findOrFail($bookingId);
 
+    if (! app(BookingStatusResolver::class)->canBeRescheduled($booking)) {
+        abort(403);
+    }
+
     $this->authorize('update', $booking);
     $this->dispatch('open-booking-reschedule', bookingId: $bookingId);
 };
@@ -189,9 +193,11 @@ on(['fuhrpark-booking-rescheduled' => function () {
                         @if(app(BookingStatusResolver::class)->canBeCancelledByDriver($booking))
                             <flux:button size="sm" variant="danger" wire:click="openCancel({{ $booking->id }})">Löschen</flux:button>
                         @endif
-                        @can('update', $booking)
-                            <flux:button size="sm" wire:click="openReschedule({{ $booking->id }})">Umbuchen</flux:button>
-                        @endcan
+                        @if (app(BookingStatusResolver::class)->canBeRescheduled($booking))
+                            @can('update', $booking)
+                                <flux:button size="sm" wire:click="openReschedule({{ $booking->id }})">Umbuchen</flux:button>
+                            @endcan
+                        @endif
                     </flux:table.cell>
                 </flux:table.row>
             @endforeach
@@ -203,6 +209,21 @@ on(['fuhrpark-booking-rescheduled' => function () {
     <flux:modal wire:model="showLogbookModal" class="md:w-lg">
         <flux:heading size="lg" class="text-[#073070] dark:text-white">Fahrtenbucheintrag</flux:heading>
         <div class="mt-2 divide-y divide-[#d0e3f9] dark:divide-white/10">
+            @if ($this->selectedBooking)
+                <x-intranet-app-fuhrpark::row label="KM Anfang">
+                    {{ $this->selectedBooking->km_start === null ? '–' : number_format((int) $this->selectedBooking->km_start, 0, ',', '.') }}
+                </x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="KM Ende">
+                    {{ $this->selectedBooking->km_end === null ? '–' : number_format((int) $this->selectedBooking->km_end, 0, ',', '.') }}
+                </x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="KM gefahren">
+                    @if ($this->selectedBooking->km_start !== null && $this->selectedBooking->km_end !== null)
+                        {{ number_format((int) $this->selectedBooking->km_end - (int) $this->selectedBooking->km_start, 0, ',', '.') }}
+                    @else
+                        –
+                    @endif
+                </x-intranet-app-fuhrpark::row>
+            @endif
             <x-intranet-app-fuhrpark::row label="Route" wide>
                 <flux:input wire:model="logbookRoute" />
             </x-intranet-app-fuhrpark::row>
@@ -244,13 +265,25 @@ on(['fuhrpark-booking-rescheduled' => function () {
                     –
                     {{ $this->selectedBooking?->ends_at->format('d.m.Y H:i') }}
                 </x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="Zweck" wide>{{ $this->selectedBooking?->description ?: '–' }}</x-intranet-app-fuhrpark::row>
                 <x-intranet-app-fuhrpark::row label="Route">{{ $this->selectedLogbookEntry->route }}</x-intranet-app-fuhrpark::row>
                 <x-intranet-app-fuhrpark::row label="KM Arbeitsfahrt">{{ $this->selectedLogbookEntry->km_commute }}</x-intranet-app-fuhrpark::row>
                 <x-intranet-app-fuhrpark::row label="KM Projektfahrt">{{ $this->selectedLogbookEntry->km_project }}</x-intranet-app-fuhrpark::row>
                 @if ($this->selectedLogbookEntry->project)
                     <x-intranet-app-fuhrpark::row label="Projekt">{{ $this->selectedLogbookEntry->project->name }}</x-intranet-app-fuhrpark::row>
                 @endif
-                <x-intranet-app-fuhrpark::row label="KM Stand">{{ $this->selectedBooking?->km_start ?? '–' }} → {{ $this->selectedBooking?->km_end ?? '–' }}</x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="KM Stand">
+                    {{ $this->selectedBooking?->km_start === null ? '–' : number_format((int) $this->selectedBooking->km_start, 0, ',', '.') }}
+                    →
+                    {{ $this->selectedBooking?->km_end === null ? '–' : number_format((int) $this->selectedBooking->km_end, 0, ',', '.') }}
+                </x-intranet-app-fuhrpark::row>
+                <x-intranet-app-fuhrpark::row label="KM gefahren">
+                    @if ($this->selectedBooking?->km_start !== null && $this->selectedBooking?->km_end !== null)
+                        {{ number_format((int) $this->selectedBooking->km_end - (int) $this->selectedBooking->km_start, 0, ',', '.') }}
+                    @else
+                        –
+                    @endif
+                </x-intranet-app-fuhrpark::row>
                 <x-intranet-app-fuhrpark::row label="Getankt">{{ $this->selectedLogbookEntry->fueled ? 'Ja' : 'Nein' }}</x-intranet-app-fuhrpark::row>
                 <x-intranet-app-fuhrpark::row label="Gereinigt">{{ $this->selectedLogbookEntry->cleaned ? 'Ja' : 'Nein' }}</x-intranet-app-fuhrpark::row>
                 @if ($this->selectedLogbookEntry->note)

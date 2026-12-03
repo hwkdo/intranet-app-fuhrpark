@@ -138,6 +138,14 @@ class BookingService
 
     public function reschedule(Booking $booking, CarbonInterface $start, CarbonInterface $end, int $vehicleId): Booking
     {
+        $booking->loadMissing(['handout.returnRecord', 'logbookEntry']);
+
+        if (! $this->statusResolver->canBeRescheduled($booking)) {
+            throw ValidationException::withMessages([
+                'booking' => ['Diese Buchung kann nicht mehr umgebucht werden.'],
+            ]);
+        }
+
         $vehicle = Vehicle::query()->with('category')->findOrFail($vehicleId);
         $driver = $booking->driver;
 

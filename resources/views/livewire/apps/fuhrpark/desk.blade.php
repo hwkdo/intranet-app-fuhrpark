@@ -18,6 +18,7 @@ state([
     'selectedBookingId' => null,
     'handoutDriverId' => null,
     'returnKmEnd' => null,
+    'returnKmHighConfirmed' => false,
     'returnHasDamage' => false,
     'returnDamageNote' => '',
     'returnChecklist' => [
@@ -124,9 +125,26 @@ $selectedHandoutDriverName = computed(function () {
     return $user?->name ?? '';
 });
 
+$returnKmDriven = computed(function (): ?int {
+    $booking = $this->selectedBooking;
+
+    if ($booking?->km_start === null || ! is_numeric($this->returnKmEnd)) {
+        return null;
+    }
+
+    return (int) $this->returnKmEnd - (int) $booking->km_start;
+});
+
+$returnKmNeedsConfirmation = computed(
+    fn (): bool => $this->returnKmDriven !== null && $this->returnKmDriven > 200,
+);
+
 updated([
     'handoutDriverId' => function (): void {
         $this->signatureData = null;
+    },
+    'returnKmEnd' => function (): void {
+        $this->returnKmHighConfirmed = false;
     },
 ]);
 
@@ -145,6 +163,7 @@ $openReturn = function (int $bookingId): void {
     $this->authorize('returnVehicle', $booking);
     $this->selectedBookingId = $bookingId;
     $this->returnKmEnd = $booking->km_start;
+    $this->returnKmHighConfirmed = false;
     $this->returnSignatureData = null;
     $this->showReturnModal = true;
 };
@@ -191,12 +210,17 @@ $confirmReturn = function (): void {
         return;
     }
 
+    $kmStart = (int) ($booking->km_start ?? 0);
+
     $this->validate(
         [
-            'returnKmEnd' => 'required|integer|min:0',
+            'returnKmEnd' => 'required|integer|min:'.$kmStart,
+            'returnKmHighConfirmed' => $this->returnKmNeedsConfirmation ? 'accepted' : 'boolean',
             'returnSignatureData' => 'required|string',
         ],
         [
+            'returnKmEnd.min' => 'Der Kilometerstand am Ende darf nicht unter dem Anfangsstand von '.number_format($kmStart, 0, ',', '.').' liegen.',
+            'returnKmHighConfirmed.accepted' => 'Bitte bestätigen Sie die gefahrenen Kilometer.',
             'returnSignatureData.required' => 'Bitte erfassen Sie zuerst eine Unterschrift.',
         ],
     );
@@ -213,6 +237,7 @@ $confirmReturn = function (): void {
     );
 
     $this->showReturnModal = false;
+    $this->returnKmHighConfirmed = false;
     $this->returnSignatureData = null;
     unset($this->expectedHandouts, $this->expectedReturns, $this->selectedBooking);
 };

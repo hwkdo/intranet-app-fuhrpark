@@ -387,6 +387,10 @@ class Calendar extends Component
             return;
         }
 
+        if (! app(BookingStatusResolver::class)->canBeRescheduled($booking)) {
+            abort(403);
+        }
+
         $this->authorize('update', $booking);
         $this->showDetailModal = false;
         $this->dispatch('open-booking-reschedule', bookingId: $booking->id);
