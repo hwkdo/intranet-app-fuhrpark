@@ -353,6 +353,12 @@
                 </x-intranet-app-fuhrpark::note>
             @endif
 
+            @if ($message = $this->bookingFormMessage())
+                <x-intranet-app-fuhrpark::note icon="exclamation-triangle" title="Buchung nicht möglich">
+                    {{ $message }}
+                </x-intranet-app-fuhrpark::note>
+            @endif
+
             @if ($this->canShowBookForm() && $this->canSubmitBooking())
                 <div class="flex justify-end">
                     <flux:button

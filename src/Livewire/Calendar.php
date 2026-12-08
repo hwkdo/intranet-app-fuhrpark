@@ -9,6 +9,7 @@ use Hwkdo\IntranetAppFuhrpark\Data\BookingStoreData;
 use Hwkdo\IntranetAppFuhrpark\Enums\BookingDemandReason;
 use Hwkdo\IntranetAppFuhrpark\Enums\BookingDemandSource;
 use Hwkdo\IntranetAppFuhrpark\Models\Booking;
+use Hwkdo\IntranetAppFuhrpark\Models\IntranetAppFuhrparkSettings;
 use Hwkdo\IntranetAppFuhrpark\Models\VehicleCategory;
 use Hwkdo\IntranetAppFuhrpark\Services\BookingDemandEventService;
 use Hwkdo\IntranetAppFuhrpark\Services\BookingService;
@@ -297,7 +298,54 @@ class Calendar extends Component
             return false;
         }
 
+        if ($this->bookingDriverBlockMessage !== null) {
+            return false;
+        }
+
         return $this->bookingDriverMeetsLicenseRequirement;
+    }
+
+    #[Computed]
+    public function bookingDriverBlockMessage(): ?string
+    {
+        if (! $this->showBookModal || ! $this->bookDriverId) {
+            return null;
+        }
+
+        $driver = FuhrparkModels::user()::query()->find($this->bookDriverId);
+
+        if (! $driver) {
+            return null;
+        }
+
+        $settings = IntranetAppFuhrparkSettings::current()->settings;
+        $resolver = app(BookingStatusResolver::class);
+        $isSelf = Auth::id() !== null && (int) $driver->getKey() === (int) Auth::id();
+
+        if ($resolver->openLogbookCountForDriver($driver) >= $settings->maxOpenLogbook) {
+            return $isSelf
+                ? 'Sie haben zu viele offene Fahrtenbucheinträge und können deshalb nicht selbst als Fahrer eingetragen werden.'
+                : 'Der gewählte Fahrer hat zu viele offene Fahrtenbucheinträge.';
+        }
+
+        if ($resolver->noShowCountForDriver($driver) >= $settings->maxNoShow) {
+            return $isSelf
+                ? 'Sie haben zu viele nicht angetretene Buchungen und können deshalb nicht selbst als Fahrer eingetragen werden.'
+                : 'Der gewählte Fahrer hat zu viele nicht angetretene Buchungen.';
+        }
+
+        return null;
+    }
+
+    public function bookingFormMessage(): ?string
+    {
+        if ($this->bookingDriverBlockMessage !== null) {
+            return $this->bookingDriverBlockMessage;
+        }
+
+        $error = $this->getErrorBag()->first();
+
+        return $error !== '' ? $error : null;
     }
 
     public function createBooking(): void
@@ -361,20 +409,26 @@ class Calendar extends Component
             ]);
         }
 
-        app(BookingService::class)->create(
-            new BookingStoreData(
-                driverId: (int) $this->bookDriverId,
-                description: $this->bookDescription,
-                startsAt: $start,
-                endsAt: $end,
-                vehicleCategoryId: (int) $this->bookCategoryId,
-                standortId: $standortId,
-                isCommute: $this->bookIsCommute,
-                electricRouteKm: $this->bookElectricRouteKm ? (int) $this->bookElectricRouteKm : null,
-                syncToCalendar: $this->bookSyncToCalendar,
-            ),
-            Auth::user(),
-        );
+        try {
+            app(BookingService::class)->create(
+                new BookingStoreData(
+                    driverId: (int) $this->bookDriverId,
+                    description: $this->bookDescription,
+                    startsAt: $start,
+                    endsAt: $end,
+                    vehicleCategoryId: (int) $this->bookCategoryId,
+                    standortId: $standortId,
+                    isCommute: $this->bookIsCommute,
+                    electricRouteKm: $this->bookElectricRouteKm ? (int) $this->bookElectricRouteKm : null,
+                    syncToCalendar: $this->bookSyncToCalendar,
+                ),
+                Auth::user(),
+            );
+        } catch (ValidationException $exception) {
+            throw ValidationException::withMessages(
+                $this->mapBookingValidationErrors($exception->errors()),
+            );
+        }
 
         $this->showBookModal = false;
         $this->dispatch('fuhrpark-calendar-refresh');
@@ -427,6 +481,35 @@ class Calendar extends Component
             standortId: $this->bookStandortId,
             driverId: $this->bookDriverId,
         );
+    }
+
+    /**
+     * @param  array<string, array<int, string>>  $errors
+     * @return array<string, array<int, string>>
+     */
+    private function mapBookingValidationErrors(array $errors): array
+    {
+        $map = [
+            'driver_id' => 'bookDriverId',
+            'ends_at' => 'bookEndDate',
+            'starts_at' => 'bookStartDate',
+            'vehicle_id' => 'bookCategoryId',
+            'vehicle_category_id' => 'bookCategoryId',
+            'electric_route_km' => 'bookElectricRouteKm',
+            'booking' => 'bookDescription',
+        ];
+
+        $mapped = [];
+
+        foreach ($errors as $key => $messages) {
+            $target = $map[$key] ?? $key;
+
+            foreach ($messages as $message) {
+                $mapped[$target][] = $message;
+            }
+        }
+
+        return $mapped;
     }
 
     /**

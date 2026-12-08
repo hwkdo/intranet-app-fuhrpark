@@ -362,3 +362,40 @@ test('calendar detail shows reschedule for a reserved booking', function (): voi
         ->assertSee('Dienstfahrt Dortmund')
         ->assertSee('Umbuchen');
 });
+
+test('calendar shows why a driver with too many no-shows cannot book', function (): void {
+    $user = User::factory()->create();
+    fuhrparkGrantValidLicense($user);
+    $category = VehicleCategory::factory()->create(['requires_license' => true]);
+    $standort = fuhrparkCalendarStandort();
+    $vehicle = fuhrparkCalendarVehicle($category, $standort);
+
+    foreach (range(1, 3) as $offset) {
+        $start = now()->subDays(20 + $offset)->setTime(8, 0);
+
+        Booking::factory()->create([
+            'vehicle_id' => $vehicle->id,
+            'user_id' => $user->id,
+            'driver_id' => $user->id,
+            'starts_at' => $start,
+            'ends_at' => $start->copy()->addHours(2),
+        ]);
+    }
+
+    $day = now()->addDay()->format('Y-m-d');
+
+    Livewire::actingAs($user)
+        ->test(Calendar::class)
+        ->call('openBookModal', $day)
+        ->set('bookStandortId', $standort->id)
+        ->set('bookCategoryId', $category->id)
+        ->set('bookDriverId', $user->id)
+        ->set('bookDescription', 'Dienstfahrt')
+        ->assertSee('Sie haben zu viele nicht angetretene Buchungen und können deshalb nicht selbst als Fahrer eingetragen werden.')
+        ->assertDontSee('Buchen')
+        ->call('createBooking')
+        ->assertHasErrors('bookDriverId')
+        ->assertSet('showBookModal', true);
+
+    expect(Booking::query()->where('description', 'Dienstfahrt')->exists())->toBeFalse();
+});
