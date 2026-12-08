@@ -382,7 +382,7 @@
                 <x-intranet-app-fuhrpark::row label="Fahrer">{{ $this->selectedBooking->driver->name ?? '-' }}</x-intranet-app-fuhrpark::row>
             </div>
             <div class="mt-4 flex gap-2">
-                @if (app(BookingStatusResolver::class)->canBeRescheduled($this->selectedBooking))
+                @if ($this->canRescheduleSelectedBooking)
                     @can('update', $this->selectedBooking)
                         <flux:button wire:click="startReschedule">Umbuchen</flux:button>
                     @endcan

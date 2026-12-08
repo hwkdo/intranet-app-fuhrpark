@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\Standort;
 use App\Models\User;
 use Hwkdo\IntranetAppFuhrpark\Livewire\BookingReschedule;
+use Hwkdo\IntranetAppFuhrpark\Livewire\Calendar;
 use Hwkdo\IntranetAppFuhrpark\Models\Booking;
 use Hwkdo\IntranetAppFuhrpark\Models\Vehicle;
 use Hwkdo\IntranetAppFuhrpark\Models\VehicleCategory;
@@ -338,4 +339,26 @@ test('calendar reschedule shows message when no vehicle is available', function 
         ->set('rescheduleEndTime', $afternoonEnd->format('H:i'))
         ->call('checkRescheduleAvailability')
         ->assertSee('Kein freies Fahrzeug in keiner Kategorie');
+});
+
+test('calendar detail shows reschedule for a reserved booking', function (): void {
+    $user = User::factory()->create();
+    $vehicle = fuhrparkCalendarVehicle();
+    $start = now()->addDays(2)->setTime(8, 0);
+
+    $booking = Booking::factory()->create([
+        'vehicle_id' => $vehicle->id,
+        'user_id' => $user->id,
+        'driver_id' => $user->id,
+        'description' => 'Dienstfahrt Dortmund',
+        'starts_at' => $start,
+        'ends_at' => $start->copy()->addHours(4),
+    ]);
+
+    Livewire::actingAs($user)
+        ->test(Calendar::class)
+        ->call('openDetailModal', $booking->id)
+        ->assertSet('showDetailModal', true)
+        ->assertSee('Dienstfahrt Dortmund')
+        ->assertSee('Umbuchen');
 });

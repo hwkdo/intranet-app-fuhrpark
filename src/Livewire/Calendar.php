@@ -492,6 +492,18 @@ class Calendar extends Component
     }
 
     #[Computed]
+    public function canRescheduleSelectedBooking(): bool
+    {
+        $booking = $this->selectedBooking;
+
+        if (! $booking) {
+            return false;
+        }
+
+        return app(BookingStatusResolver::class)->canBeRescheduled($booking);
+    }
+
+    #[Computed]
     public function canCancelSelectedBooking(): bool
     {
         $booking = $this->selectedBooking;
